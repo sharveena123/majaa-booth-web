@@ -5,7 +5,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
-import { api } from "@/lib/api/client";
+import { api, boothMetricsRefetchMs } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format, parseISO } from "date-fns";
@@ -18,6 +18,7 @@ function AdminOverviewPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-overview"],
     queryFn: () => api.getAdminOverview(),
+    refetchInterval: boothMetricsRefetchMs,
   });
 
   const chartData = data

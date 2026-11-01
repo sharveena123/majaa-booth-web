@@ -5,7 +5,7 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useOrganizationId } from "@/hooks/use-org-id";
-import { api } from "@/lib/api/client";
+import { api, boothMetricsRefetchMs, isRealApi } from "@/lib/api/client";
 import { deviceConnectivity } from "@/lib/api/mock-store";
 import { LoadingFade } from "@/components/ui/LoadingFade";
 
@@ -21,10 +21,12 @@ function MachineDetailPage() {
     queryKey: ["machine", id, orgId],
     queryFn: async () => {
       const device = await api.getDevice(id);
-      if (device.organizationId !== orgId) throw new Error("Not found");
+      // The real API already limits this to the subscriber's org and machines linked to their email.
+      if (!isRealApi && device.organizationId !== orgId) throw new Error("Not found");
       return device;
     },
     enabled: !!orgId,
+    refetchInterval: boothMetricsRefetchMs,
   });
 
   const conn = data ? deviceConnectivity(data.lastOnlineAt) : "offline";

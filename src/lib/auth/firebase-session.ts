@@ -1,7 +1,7 @@
 import type { User } from "firebase/auth";
 import { getSuperadminEmails } from "@/lib/firebase/config";
 import { organizationIdForUser } from "./organization-id";
-import type { SessionUser, UserRole } from "./session";
+import { getSession, type SessionUser, type UserRole } from "./session";
 
 export function mapFirebaseAuthError(code: string): string {
   switch (code) {
@@ -69,13 +69,16 @@ async function resolveRole(user: User): Promise<UserRole> {
 export async function sessionFromFirebaseUser(user: User): Promise<SessionUser> {
   const role = await resolveRole(user);
   const name = user.displayName || user.email?.split("@")[0] || "User";
+  // Keep the server-assigned org id across reloads; the derived id is only a first guess.
+  const previous = getSession();
+  const knownOrgId = previous?.id === user.uid ? previous.organizationId : undefined;
 
   return {
     id: user.uid,
     email: user.email ?? "",
     name,
     role,
-    organizationId: role === "subscriber" ? organizationIdForUser(user.uid) : undefined,
+    organizationId: role === "subscriber" ? (knownOrgId ?? organizationIdForUser(user.uid)) : undefined,
     isGuest: false,
     authProvider: "firebase",
   };

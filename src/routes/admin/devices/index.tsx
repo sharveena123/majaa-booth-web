@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
-import { api } from "@/lib/api/client";
+import { api, boothMetricsRefetchMs } from "@/lib/api/client";
 import { deviceConnectivity } from "@/lib/api/mock-store";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,6 +22,7 @@ function AdminDevicesPage() {
   const { data: devices, isLoading } = useQuery({
     queryKey: ["devices"],
     queryFn: () => api.listDevices(),
+    refetchInterval: boothMetricsRefetchMs,
   });
 
   const { data: orgs } = useQuery({

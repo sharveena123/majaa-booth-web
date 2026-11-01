@@ -5,11 +5,19 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
 import { api } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LoadingFade } from "@/components/ui/LoadingFade";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import type { SubscriptionPlan, SubscriptionStatus } from "@/lib/api/types";
+import type { FeatureEntitlements, Organization, SubscriptionPlan, SubscriptionStatus } from "@/lib/api/types";
+
+const FEATURE_LABELS: Record<keyof FeatureEntitlements, string> = {
+  photo: "Photo",
+  video: "Video",
+  lenticular: "Lenticular",
+  aiPhotobooth: "AI photobooth",
+};
 
 export const Route = createFileRoute("/admin/organizations/$id")({
   component: OrganizationDetailPage,
@@ -35,12 +43,16 @@ function OrganizationDetailPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (patch: Partial<typeof org>) => api.updateOrganization(id, patch),
+    mutationFn: (patch: Partial<Organization>) => api.updateOrganization(id, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["organization", id] });
-      toast.success("Organization updated");
+      qc.invalidateQueries({ queryKey: ["devices"] });
+      toast.success("Organization updated. Booths apply it at their next check-in.");
     },
+    onError: (err: { message?: string }) => toast.error(err.message ?? "Update failed"),
   });
+
+  const locksBooths = !!org && (org.accountLocked || org.subscriptionStatus === "past_due" || org.subscriptionStatus === "cancelled");
 
   const assigned = (devices ?? []).filter((d) => d.organizationId === id);
 
@@ -62,7 +74,7 @@ function OrganizationDetailPage() {
           <Link to="/admin/organizations">← Organizations</Link>
         </Button>
         <Button asChild variant="secondary" size="sm" className="ml-2">
-          <Link to="/admin/organizations/$id/cloud" params={{ id }}>Cloud configuration</Link>
+          <Link to="/admin/organizations/$id/cloud" params={{ id }}>Cloud & AI configuration</Link>
         </Button>
       </div>
 
@@ -108,6 +120,32 @@ function OrganizationDetailPage() {
                 </SelectContent>
               </Select>
             </Field>
+            <Field label="Machine allowance">
+              <NumberInput
+                integer
+                min={0}
+                value={org.machineAllowance}
+                className="bg-background/60"
+                onChange={(n) => {
+                  if (n !== org.machineAllowance) updateMutation.mutate({ machineAllowance: n });
+                }}
+              />
+            </Field>
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/40 px-3 py-3">
+              <div>
+                <p className="text-sm font-medium">Account lock</p>
+                <p className="text-xs text-muted-foreground">
+                  Locks every booth in this organization (e.g. unpaid). Booths can still edit events but cannot start
+                  guest sessions. Past due and cancelled statuses also lock.
+                </p>
+              </div>
+              <Switch checked={!!org.accountLocked} onCheckedChange={(accountLocked) => updateMutation.mutate({ accountLocked })} />
+            </div>
+            {locksBooths && (
+              <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                All booths in this organization are currently locked.
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">Created {format(parseISO(org.createdAt), "d MMM yyyy")}</p>
           </div>
         </section>
@@ -129,12 +167,20 @@ function OrganizationDetailPage() {
             Total AI photos (assigned devices):{" "}
             <strong>{assigned.reduce((s, d) => s + d.aiPhotosGenerated, 0)}</strong>
           </p>
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Feature entitlements</h3>
-          <ul className="mt-2 space-y-1 text-sm">
-            {Object.entries(org.featureEntitlements).map(([k, v]) => (
-              <li key={k} className="flex justify-between capitalize">
-                {k.replace("aiPhotobooth", "AI photobooth")}
-                <span className={v ? "text-primary-glow" : "text-muted-foreground"}>{v ? "Yes" : "No"}</span>
+          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Default feature entitlements
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Used by booths without their own entitlement setting. Change one booth on its device page.
+          </p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {(Object.keys(FEATURE_LABELS) as (keyof FeatureEntitlements)[]).map((k) => (
+              <li key={k} className="flex items-center justify-between">
+                {FEATURE_LABELS[k]}
+                <Switch
+                  checked={org.featureEntitlements[k]}
+                  onCheckedChange={(v) => updateMutation.mutate({ featureEntitlements: { ...org.featureEntitlements, [k]: v } })}
+                />
               </li>
             ))}
           </ul>

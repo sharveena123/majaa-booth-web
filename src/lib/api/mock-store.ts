@@ -1,5 +1,6 @@
 import { addHours, subDays, subHours } from "date-fns";
 import type {
+  AiConfigPublic,
   CloudConfigPublic,
   Device,
   Order,
@@ -238,6 +239,10 @@ export type MockDb = {
   orders: Order[];
   cloudByOrg: Record<string, CloudConfigPublic>;
   pairingCodes: Record<string, { expiresAt: string }>;
+  aiByOrg?: Record<string, AiConfigPublic>;
+  cloudByDevice?: Record<string, CloudConfigPublic>;
+  aiByDevice?: Record<string, AiConfigPublic>;
+  manualSyncByDevice?: Record<string, { hasPendingKey: boolean; keyCreatedAt: string | null; keyRedeemedAt: string | null }>;
 };
 
 const WORKSPACE_STORAGE_KEY = "majaa_workspace_v1";
@@ -304,7 +309,7 @@ export function resetMockDb(): void {
 }
 
 export function deviceConnectivity(lastOnlineAt: string): "online" | "stale" | "offline" {
-  const diff = now.getTime() - new Date(lastOnlineAt).getTime();
+  const diff = Date.now() - new Date(lastOnlineAt).getTime();
   const hours = diff / (1000 * 60 * 60);
   if (hours <= 2) return "online";
   if (hours <= 48) return "stale";

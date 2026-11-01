@@ -1,11 +1,15 @@
 import { addMonths, format, isAfter, parseISO, startOfMonth } from "date-fns";
 import type {
   AdminOverviewMetrics,
+  AiConfigInput,
+  AiConfigPublic,
   ClaimDeviceInput,
   CloudConfigInput,
   CloudConfigPublic,
   DashboardMetrics,
   Device,
+  DeviceConfigSummary,
+  DevicePatch,
   ExportBundle,
   Order,
   OrderInput,
@@ -40,6 +44,16 @@ function badRequest(message: string): never {
 
 function assertOrgAccess(orgId: string, resourceOrgId: string): void {
   if (orgId !== resourceOrgId) notFound("Resource not found");
+}
+
+function mockAiPublic(input: AiConfigInput): AiConfigPublic {
+  const tail = (v: string) => (v.length <= 4 ? "••••" : `••••${v.slice(-4)}`);
+  return {
+    configured: true,
+    accountIdHint: tail(input.accountId.trim()),
+    ...(input.apiToken ? { tokenHint: tail(input.apiToken.trim()) } : {}),
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export const mockApi = {
@@ -132,6 +146,97 @@ export const mockApi = {
     return saved;
   },
 
+  async getAiConfig(orgId: string): Promise<AiConfigPublic> {
+    await delay();
+    return getMockDb().aiByOrg?.[orgId] ?? { configured: false };
+  },
+
+  async saveAiConfig(orgId: string, input: AiConfigInput): Promise<AiConfigPublic> {
+    await delay();
+    const db = getMockDb();
+    if (!db.organizations.some((o) => o.id === orgId)) notFound("Organization not found");
+    const saved = mockAiPublic(input);
+    db.aiByOrg = { ...db.aiByOrg, [orgId]: saved };
+    saveWorkspaceDb();
+    return saved;
+  },
+
+  async getDeviceConfig(deviceId: string): Promise<DeviceConfigSummary> {
+    await delay();
+    const db = getMockDb();
+    const device = db.devices.find((d) => d.id === deviceId);
+    if (!device) notFound("Device not found");
+    const devCloud = db.cloudByDevice?.[deviceId];
+    const orgCloud = db.cloudByOrg[device.organizationId];
+    const devAi = db.aiByDevice?.[deviceId];
+    const orgAi = db.aiByOrg?.[device.organizationId];
+    const sync = db.manualSyncByDevice?.[deviceId];
+    return {
+      cloud: devCloud
+        ? { ...devCloud, source: "device" }
+        : orgCloud?.configured
+          ? { ...orgCloud, source: "organization" }
+          : { configured: false, source: "none" },
+      ai: devAi ? { ...devAi, source: "device" } : orgAi?.configured ? { ...orgAi, source: "organization" } : { configured: false, source: "none" },
+      manualSyncKey: sync ?? { hasPendingKey: false, keyCreatedAt: null, keyRedeemedAt: null },
+    };
+  },
+
+  async generateDeviceManualSyncKey(deviceId: string) {
+    await delay();
+    const db = getMockDb();
+    const summary = await mockApi.getDeviceConfig(deviceId);
+    if (!summary.cloud.configured && !summary.ai.configured) {
+      throw { message: "Save cloud or Workers AI configuration first" };
+    }
+    const licenseKey = "MOCK-1234-5678-9ABC";
+    const createdAt = new Date().toISOString();
+    db.manualSyncByDevice = {
+      ...db.manualSyncByDevice,
+      [deviceId]: { hasPendingKey: true, keyCreatedAt: createdAt, keyRedeemedAt: null },
+    };
+    saveWorkspaceDb();
+    return { licenseKey, createdAt };
+  },
+
+  async saveDeviceCloudConfig(deviceId: string, input: CloudConfigInput): Promise<CloudConfigPublic> {
+    await delay();
+    const db = getMockDb();
+    const saved: CloudConfigPublic = {
+      configured: true,
+      bucketName: input.bucketName,
+      publicGalleryDomain: input.publicGalleryDomain,
+      endpointHint: input.accountOrEndpoint.replace(/.(?=.{4})/g, "•"),
+      updatedAt: new Date().toISOString(),
+    };
+    db.cloudByDevice = { ...db.cloudByDevice, [deviceId]: saved };
+    saveWorkspaceDb();
+    return saved;
+  },
+
+  async clearDeviceCloudConfig(deviceId: string): Promise<void> {
+    await delay();
+    const db = getMockDb();
+    if (db.cloudByDevice) delete db.cloudByDevice[deviceId];
+    saveWorkspaceDb();
+  },
+
+  async saveDeviceAiConfig(deviceId: string, input: AiConfigInput): Promise<AiConfigPublic> {
+    await delay();
+    const db = getMockDb();
+    const saved = mockAiPublic(input);
+    db.aiByDevice = { ...db.aiByDevice, [deviceId]: saved };
+    saveWorkspaceDb();
+    return saved;
+  },
+
+  async clearDeviceAiConfig(deviceId: string): Promise<void> {
+    await delay();
+    const db = getMockDb();
+    if (db.aiByDevice) delete db.aiByDevice[deviceId];
+    saveWorkspaceDb();
+  },
+
   // Devices
   async listDevices(): Promise<Device[]> {
     await delay();
@@ -154,15 +259,17 @@ export const mockApi = {
     await delay();
     if (!/^\d{6}$/.test(input.code)) badRequest("Pairing code must be exactly six digits");
     const db = getMockDb();
-    if (!db.organizations.some((o) => o.id === input.organizationId)) badRequest("Invalid organization");
+    const orgId = input.organizationId?.trim() || "";
+    if (orgId && !db.organizations.some((o) => o.id === orgId)) badRequest("Invalid organization");
     const codeEntry = db.pairingCodes[input.code];
     if (!codeEntry || isAfter(new Date(), parseISO(codeEntry.expiresAt))) {
       badRequest("Invalid or expired pairing code");
     }
     const existing = db.devices.find((d) => d.pairingCode === input.code && d.licenseStatus === "active");
     if (existing) {
-      existing.organizationId = input.organizationId;
+      if (orgId) existing.organizationId = orgId;
       if (input.label) existing.name = input.label;
+      if (input.linkedEmail) existing.linkedEmail = input.linkedEmail.trim().toLowerCase();
       delete existing.pairingCode;
       delete db.pairingCodes[input.code];
       saveWorkspaceDb();
@@ -171,7 +278,7 @@ export const mockApi = {
     const device: Device = {
       id: `dev-${crypto.randomUUID().slice(0, 8)}`,
       name: input.label ?? `New Booth · ${input.code.slice(-3)}`,
-      organizationId: input.organizationId,
+      organizationId: orgId,
       locked: false,
       features: { photo: true, video: true, lenticular: false, aiPhotobooth: false },
       aiPhotosGenerated: 0,
@@ -185,14 +292,26 @@ export const mockApi = {
     return device;
   },
 
-  async updateDevice(id: string, patch: Partial<Pick<Device, "locked" | "features" | "name">>): Promise<Device> {
+  async updateDevice(id: string, patch: DevicePatch): Promise<Device> {
     await delay();
     const db = getMockDb();
-    const idx = db.devices.findIndex((d) => d.id === id);
-    if (idx < 0) notFound("Device not found");
-    db.devices[idx] = { ...db.devices[idx], ...patch };
+    const current = db.devices.find((d) => d.id === id);
+    if (!current) notFound("Device not found");
+    const { features, linkedEmail, organizationId, ...rest } = patch;
+    Object.assign(current, rest);
+    if (organizationId !== undefined) {
+      const next = organizationId?.trim() || "";
+      if (next && !db.organizations.some((o) => o.id === next)) badRequest("Invalid organization");
+      current.organizationId = next;
+    }
+    const org = db.organizations.find((o) => o.id === current.organizationId);
+    if (features !== undefined) {
+      current.features = features ?? { ...(org?.featureEntitlements ?? current.features) };
+      current.featuresInherited = features === null;
+    }
+    if (linkedEmail !== undefined) current.linkedEmail = linkedEmail?.trim().toLowerCase() || null;
     saveWorkspaceDb();
-    return db.devices[idx];
+    return current;
   },
 
   async replaceDevice(id: string, input: ReplaceDeviceInput): Promise<Device> {

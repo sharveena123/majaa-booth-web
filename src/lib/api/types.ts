@@ -18,7 +18,10 @@ export interface Organization {
   machineAllowance: number;
   subscriptionStatus: SubscriptionStatus;
   createdAt: string;
+  /** Default entitlements for devices that have no device-level setting. */
   featureEntitlements: FeatureEntitlements;
+  /** Locks every booth in the organization (non-payment). Past-due / cancelled subscriptions also lock. */
+  accountLocked?: boolean;
 }
 
 export interface CloudConfigPublic {
@@ -26,28 +29,83 @@ export interface CloudConfigPublic {
   bucketName?: string;
   publicGalleryDomain?: string;
   endpointHint?: string;
+  accessKeyHint?: string;
+  version?: number;
   updatedAt?: string;
 }
 
 export interface CloudConfigInput {
   accountOrEndpoint: string;
   bucketName: string;
+  /** Leave blank when updating to keep the stored value. */
   accessKeyId: string;
   secretAccessKey: string;
   publicGalleryDomain: string;
+}
+
+/** Cloudflare Workers AI credentials (used for AI photobooth and lenticular AI). */
+export interface AiConfigPublic {
+  configured: boolean;
+  accountIdHint?: string;
+  tokenHint?: string;
+  version?: number;
+  updatedAt?: string;
+}
+
+export interface AiConfigInput {
+  accountId: string;
+  /** Leave blank when updating to keep the stored value. */
+  apiToken: string;
+}
+
+export type ConfigSource = "device" | "organization" | "none";
+
+/** What a booth will actually use: its own override, else its organization's, else its local App Settings. */
+export interface ManualSyncKeyStatus {
+  hasPendingKey: boolean;
+  keyCreatedAt: string | null;
+  keyRedeemedAt: string | null;
+}
+
+export interface DeviceConfigSummary {
+  cloud: CloudConfigPublic & { source: ConfigSource };
+  ai: AiConfigPublic & { source: ConfigSource };
+  manualSyncKey?: ManualSyncKeyStatus;
+}
+
+export interface ManualSyncKeyIssue {
+  licenseKey: string;
+  createdAt: string;
 }
 
 export interface Device {
   id: string;
   name: string;
   organizationId: string;
+  organizationName?: string | null;
+  /** Subscriber account email this machine is linked to. */
+  linkedEmail?: string | null;
   locked: boolean;
   features: FeatureEntitlements;
+  /** True when features come from the organization defaults. */
+  featuresInherited?: boolean;
   aiPhotosGenerated: number;
   lastOnlineAt: string;
-  licenseStatus: "active" | "revoked" | "replaced";
+  licenseStatus: "pending" | "active" | "revoked" | "replaced";
+  appVersion?: string | null;
   pairingCode?: string;
   recentActivity: { at: string; message: string }[];
+}
+
+export interface DevicePatch {
+  name?: string;
+  /** `null` or empty clears the organization assignment. */
+  organizationId?: string | null;
+  locked?: boolean;
+  /** `null` resets to the organization defaults. */
+  features?: FeatureEntitlements | null;
+  /** `null` clears the link. */
+  linkedEmail?: string | null;
 }
 
 export interface Order {
@@ -117,8 +175,9 @@ export interface AdminOverviewMetrics {
 
 export interface ClaimDeviceInput {
   code: string;
-  organizationId: string;
-  label?: string;
+  organizationId?: string | undefined;
+  label?: string | undefined;
+  linkedEmail?: string | undefined;
 }
 
 export interface ReplaceDeviceInput {

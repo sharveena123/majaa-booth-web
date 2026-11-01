@@ -5,9 +5,10 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
-import { api } from "@/lib/api/client";
+import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
+import { api, boothMetricsRefetchMs } from "@/lib/api/client";
 import { deviceConnectivity } from "@/lib/api/mock-store";
-import type { FeatureEntitlements } from "@/lib/api/types";
+import type { AiConfigInput, CloudConfigInput, ConfigSource, DevicePatch, ManualSyncKeyIssue } from "@/lib/api/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { LoadingFade } from "@/components/ui/LoadingFade";
 import { toast } from "sonner";
@@ -34,10 +36,19 @@ function AdminDeviceDetailPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [replaceCode, setReplaceCode] = useState("");
+  const [linkedEmail, setLinkedEmail] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [issuedKey, setIssuedKey] = useState<ManualSyncKeyIssue | null>(null);
 
   const { data: device, isLoading } = useQuery({
     queryKey: ["device", id],
     queryFn: () => api.getDevice(id),
+    refetchInterval: boothMetricsRefetchMs,
+  });
+
+  const { data: config } = useQuery({
+    queryKey: ["device-config", id],
+    queryFn: () => api.getDeviceConfig(id),
   });
 
   const { data: orgs } = useQuery({
@@ -47,17 +58,67 @@ function AdminDeviceDetailPage() {
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["device", id] });
+    qc.invalidateQueries({ queryKey: ["device-config", id] });
     qc.invalidateQueries({ queryKey: ["devices"] });
     qc.invalidateQueries({ queryKey: ["admin-overview"] });
   };
 
+  const onError = (err: { message?: string }) => toast.error(err.message ?? "Update failed");
+
   const updateMutation = useMutation({
-    mutationFn: (patch: Partial<{ locked: boolean; features: FeatureEntitlements }>) => api.updateDevice(id, patch),
-    onSuccess: () => {
+    mutationFn: (patch: DevicePatch) => api.updateDevice(id, patch),
+    onSuccess: (d, patch) => {
       invalidate();
-      toast.success("Device updated (mock — offline booths may not receive changes immediately)");
+      if (patch.linkedEmail !== undefined) setLinkedEmail(null);
+      const movedOrg = device && patch.organizationId !== undefined && d.organizationId !== device.organizationId;
+      const movedLink = device && patch.linkedEmail !== undefined && d.organizationId !== device.organizationId;
+      toast.success(
+        movedOrg
+          ? `Organization updated`
+          : movedLink
+            ? `Linked and moved to ${d.organizationName ?? "the account's organization"}`
+            : "Device updated. The booth applies it at its next check-in.",
+      );
     },
+    onError,
   });
+
+  const invalidateConfig = () => qc.invalidateQueries({ queryKey: ["device-config", id] });
+  const configDone = (msg: string) => () => {
+    invalidateConfig();
+    toast.success(msg);
+  };
+  const saveCloud = useMutation({
+    mutationFn: (v: CloudConfigInput) => api.saveDeviceCloudConfig(id, v),
+    onSuccess: configDone("R2 override saved for this booth"),
+    onError,
+  });
+  const clearCloud = useMutation({
+    mutationFn: () => api.clearDeviceCloudConfig(id),
+    onSuccess: configDone("R2 override removed; booth uses the organization config"),
+    onError,
+  });
+  const saveAi = useMutation({
+    mutationFn: (v: AiConfigInput) => api.saveDeviceAiConfig(id, v),
+    onSuccess: configDone("AI override saved for this booth"),
+    onError,
+  });
+  const clearAi = useMutation({
+    mutationFn: () => api.clearDeviceAiConfig(id),
+    onSuccess: configDone("AI override removed; booth uses the organization config"),
+    onError,
+  });
+  const generateSyncKey = useMutation({
+    mutationFn: () => api.generateDeviceManualSyncKey(id),
+    onSuccess: (data) => {
+      invalidateConfig();
+      setIssuedKey(data);
+      toast.success("License key generated — copy it now; it is shown once.");
+    },
+    onError,
+  });
+
+  const cloudOrAiReady = !!(config?.cloud.configured || config?.ai.configured);
 
   const replaceMutation = useMutation({
     mutationFn: () => api.replaceDevice(id, { newCode: replaceCode }),
@@ -78,7 +139,10 @@ function AdminDeviceDetailPage() {
     },
   });
 
-  const orgName = orgs?.find((o) => o.id === device?.organizationId)?.name;
+  const orgName = device?.organizationName ?? orgs?.find((o) => o.id === device?.organizationId)?.name;
+  const displayName = nameDraft ?? device?.name ?? "";
+  const emailDraft = linkedEmail ?? device?.linkedEmail ?? "";
+  const emailValid = emailDraft === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailDraft.trim());
 
   return (
     <DashboardLayout variant="admin" nav={adminNav} title={device?.name ?? "Device"} breadcrumb="Device detail">
@@ -96,15 +160,94 @@ function AdminDeviceDetailPage() {
             </div>
             <dl className="mt-4 space-y-2 text-sm">
               <Row label="Device ID" value={device.id} />
-              <Row label="Organization" value={orgName ?? device.organizationId} />
               <Row label="License" value={device.licenseStatus} />
               <Row label="Last online" value={format(parseISO(device.lastOnlineAt), "d MMM yyyy HH:mm")} />
               <Row label="AI photos" value={String(device.aiPhotosGenerated)} />
+              {device.appVersion && <Row label="App version" value={device.appVersion} />}
             </dl>
             <p className="mt-4 text-xs text-muted-foreground">
               Subscription lock prevents new guest sessions but allows event prep. Feature entitlements control what
-              operators may enable in Session Modes — booth app and backend must enforce both.
+              operators may enable in Session Modes. Booths apply changes at their next hourly check-in, or right away
+              from App settings → Licence → Check now.
             </p>
+
+            <div className="mt-6 space-y-5 border-t border-border pt-5">
+              <div>
+                <label className="label">Device label</label>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    value={displayName}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    className="bg-background/60"
+                    placeholder="Booth C · Mid Valley"
+                  />
+                  <Button
+                    variant="secondary"
+                    disabled={
+                      !displayName.trim() ||
+                      displayName.trim() === device.name ||
+                      updateMutation.isPending
+                    }
+                    onClick={() => {
+                      updateMutation.mutate({ name: displayName.trim() });
+                      setNameDraft(null);
+                    }}
+                  >
+                    Save label
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <label className="label">Organization</label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Which customer or workspace owns this booth. Org cloud and AI defaults apply when there is no device override.
+                </p>
+                <Select
+                  value={device.organizationId || "__none__"}
+                  onValueChange={(v) =>
+                    updateMutation.mutate({ organizationId: v === "__none__" ? null : v })
+                  }
+                >
+                  <SelectTrigger className="mt-2 bg-background/60">
+                    <SelectValue placeholder="Unassigned" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Unassigned</SelectItem>
+                    {(orgs ?? []).map((o) => (
+                      <SelectItem key={o.id} value={o.id}>
+                        {o.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+              <label className="label">Linked account email</label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                The subscriber's sign-in email. They will see this machine in their dashboard, and it moves to their
+                organization if they have one.
+              </p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Input
+                  type="email"
+                  placeholder="owner@studio.com"
+                  value={emailDraft}
+                  onChange={(e) => setLinkedEmail(e.target.value)}
+                  className="bg-background/60"
+                />
+                <Button
+                  variant="secondary"
+                  disabled={!emailValid || emailDraft.trim().toLowerCase() === (device.linkedEmail ?? "") || updateMutation.isPending}
+                  onClick={() => updateMutation.mutate({ linkedEmail: emailDraft.trim() || null })}
+                >
+                  {emailDraft.trim() ? "Save link" : "Remove link"}
+                </Button>
+              </div>
+              {!emailValid && <p className="mt-1 text-xs text-destructive">Enter a valid email</p>}
+              </div>
+            </div>
           </section>
 
           <section className="glass space-y-4 rounded-2xl p-5">
@@ -137,6 +280,109 @@ function AdminDeviceDetailPage() {
                 updateMutation.mutate({ features: { ...device.features, aiPhotobooth } })
               }
             />
+            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span>
+                {device.featuresInherited
+                  ? "Using the organization's default entitlements."
+                  : "Set for this device (overrides the organization defaults)."}
+              </span>
+              {!device.featuresInherited && (
+                <Button variant="ghost" size="sm" onClick={() => updateMutation.mutate({ features: null })}>
+                  Use organization defaults
+                </Button>
+              )}
+            </div>
+          </section>
+
+          <section className="glass rounded-2xl p-5 lg:col-span-2">
+            <h2 className="text-sm font-semibold">Cloud & AI for this booth</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Save here (or use organization defaults). Paired booths online pull these settings automatically within a few minutes. Generate a manual sync
+              license key only when a booth cannot reach the cloud or sync failed—operators enter it under App settings → Manual sync.
+            </p>
+            <div className="mt-5 grid gap-6 lg:grid-cols-2">
+              <div>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
+                  R2 bucket <SourceBadge source={config?.cloud.source} />
+                </h3>
+                <CloudConfigForm
+                  current={config?.cloud.source === "device" ? config.cloud : { configured: false }}
+                  saving={saveCloud.isPending || clearCloud.isPending}
+                  onSave={(v) => saveCloud.mutateAsync(v)}
+                  onClear={() => clearCloud.mutate()}
+                  clearLabel="Remove override"
+                />
+                {config?.cloud.source === "organization" && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Inheriting bucket {config.cloud.bucketName} from the organization. Saving here overrides it for this booth only.
+                  </p>
+                )}
+              </div>
+              <div>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
+                  Workers AI <SourceBadge source={config?.ai.source} />
+                </h3>
+                <AiConfigForm
+                  current={config?.ai.source === "device" ? config.ai : { configured: false }}
+                  saving={saveAi.isPending || clearAi.isPending}
+                  onSave={(v) => saveAi.mutateAsync(v)}
+                  onClear={() => clearAi.mutate()}
+                  clearLabel="Remove override"
+                />
+                {config?.ai.source === "organization" && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Inheriting the organization's AI token ({config.ai.tokenHint}). Saving here overrides it for this booth only.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-8 border-t border-border pt-6">
+              <h3 className="text-sm font-medium">Manual sync license key (fallback)</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Not required for normal operation. Generate only if automatic sync did not reach the booth. Each new key replaces any unused key; redeeming
+                on the booth consumes it.
+              </p>
+              {config?.manualSyncKey?.keyRedeemedAt && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Last key redeemed {format(parseISO(config.manualSyncKey.keyRedeemedAt), "d MMM yyyy HH:mm")}.
+                </p>
+              )}
+              {config?.manualSyncKey?.hasPendingKey && config.manualSyncKey.keyCreatedAt && (
+                <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                  A key is waiting for this booth (created {format(parseISO(config.manualSyncKey.keyCreatedAt), "d MMM HH:mm")}). Generate again only if you
+                  lost the code.
+                </p>
+              )}
+              <Button
+                className="mt-4"
+                variant="secondary"
+                disabled={!cloudOrAiReady || generateSyncKey.isPending}
+                onClick={() => generateSyncKey.mutate()}
+              >
+                {generateSyncKey.isPending ? "Generating…" : "Generate license key"}
+              </Button>
+              {!cloudOrAiReady && (
+                <p className="mt-2 text-xs text-muted-foreground">Save at least one of R2 or Workers AI above (or assign an organization that has them).</p>
+              )}
+              {issuedKey && (
+                <div className="mt-4 rounded-xl border border-border bg-background/60 p-4">
+                  <p className="text-xs font-medium text-muted-foreground">Copy now — this key is not shown again</p>
+                  <p className="mt-2 font-mono text-lg tracking-wider">{issuedKey.licenseKey}</p>
+                  <Button
+                    className="mt-3"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(issuedKey.licenseKey);
+                      toast.success("Copied");
+                    }}
+                  >
+                    Copy license key
+                  </Button>
+                </div>
+              )}
+            </div>
           </section>
 
           <section className="glass rounded-2xl p-5 lg:col-span-2">
@@ -173,7 +419,8 @@ function AdminDeviceDetailPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Replace this device?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      The current device will be revoked and entitlements transferred to the new pairing (mock workflow).
+                      The booth showing the new code takes over this licence, name, linked email, lock state,
+                      entitlements and overrides. This booth's token stops working immediately.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -239,6 +486,23 @@ function ToggleRow({
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} />
     </div>
+  );
+}
+
+function SourceBadge({ source }: { source: ConfigSource | undefined }) {
+  if (!source) return null;
+  const label =
+    source === "device" ? "Effective: this device" : source === "organization" ? "Effective: organization" : "Booth's local settings";
+  return (
+    <span
+      className={
+        source === "none"
+          ? "rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+          : "rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-glow"
+      }
+    >
+      {label}
+    </span>
   );
 }
 

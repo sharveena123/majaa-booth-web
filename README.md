@@ -95,6 +95,8 @@ Replace `src/lib/api/client.ts` with real HTTP calls when your backend is ready.
 
 ## Backend integration checklist
 
+The real backend lives in [`../majaa-control-api`](../majaa-control-api/README.md) (Cloudflare Worker + D1). Point `VITE_API_URL` at it (`http://127.0.0.1:8787` locally).
+
 - JWT or session auth with role claims
 - Organization-scoped orders and machines APIs
 - Device claim/replace/delete with pairing codes

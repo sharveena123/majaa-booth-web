@@ -5,6 +5,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   getRedirectResult,
+  sendEmailVerification,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -57,12 +58,17 @@ async function persistFirebaseUser(fbUser: User, businessName?: string) {
   const session = await sessionFromFirebaseUser(fbUser);
   setSession(session);
   if (session.role === "subscriber") {
-    await provisionSubscriberWorkspace({
-      userId: session.id,
-      email: session.email,
-      name: session.name,
-      businessName,
-    });
+    try {
+      await provisionSubscriberWorkspace({
+        userId: session.id,
+        email: session.email,
+        name: session.name,
+        businessName,
+      });
+    } catch (err) {
+      // Stay signed in; dashboard queries will surface the API error.
+      console.warn("Workspace provisioning failed", err);
+    }
     const updated = getSession();
     if (updated) setSession(updated);
     return updated ?? session;
@@ -73,22 +79,20 @@ async function persistFirebaseUser(fbUser: User, businessName?: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const firebaseEnabled = isFirebaseAuthEnabled();
   const mockAuthEnabled = isMockAuthEnabled();
-  const [user, setUser] = useState<SessionUser | null>(() => {
-    if (typeof window === "undefined") return null;
-    const session = getSession();
-    return isSessionAllowed(session) ? session : null;
-  });
+  // Always null on first render so SSR HTML matches the client (session lives in sessionStorage).
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     const session = getSession();
-    if (session?.authProvider === "firebase" && session.role === "subscriber") {
+    if (!isSessionAllowed(session)) return;
+    if (session.authProvider === "firebase" && session.role === "subscriber" && !session.organizationId) {
       const orgId = organizationIdForUser(session.id);
-      if (session.organizationId !== orgId) {
-        setSession({ ...session, organizationId: orgId });
-        setUser({ ...session, organizationId: orgId });
-      }
+      setSession({ ...session, organizationId: orgId });
+      setUser({ ...session, organizationId: orgId });
+      return;
     }
+    setUser(session);
   }, []);
 
   useEffect(() => {
@@ -202,6 +206,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       try {
         const cred = await createUserWithEmailAndPassword(firebaseAuth(), email.trim(), password);
+        // Machine linking by email and superadmin allowlisting only trust verified emails.
+        void sendEmailVerification(cred.user).catch(() => {});
         if (displayName.trim()) {
           await updateProfile(cred.user, { displayName: displayName.trim() });
           await cred.user.reload();

@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import type { Order, OrderStatus } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -103,10 +104,36 @@ export function OrderForm({
           <Input className="bg-background/60" {...form.register("addOns")} />
         </Field>
         <Field label="Total price (RM)" error={form.formState.errors.totalPrice?.message}>
-          <Input className="bg-background/60" type="number" step="0.01" {...form.register("totalPrice")} />
+          <Controller
+            name="totalPrice"
+            control={form.control}
+            render={({ field }) => (
+              <NumberInput
+                className="bg-background/60"
+                min={0}
+                step={0.01}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+              />
+            )}
+          />
         </Field>
         <Field label="Deposit (RM)" error={form.formState.errors.deposit?.message}>
-          <Input className="bg-background/60" type="number" step="0.01" {...form.register("deposit")} />
+          <Controller
+            name="deposit"
+            control={form.control}
+            render={({ field }) => (
+              <NumberInput
+                className="bg-background/60"
+                min={0}
+                step={0.01}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+              />
+            )}
+          />
         </Field>
       </div>
 

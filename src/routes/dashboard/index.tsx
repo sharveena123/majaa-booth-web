@@ -17,7 +17,7 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { ConnectivityBadge, LockBadge, OrderStatusBadge } from "@/components/dashboard/StatusBadge";
 import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useOrganizationId } from "@/hooks/use-org-id";
-import { api, isMockApi } from "@/lib/api/client";
+import { api, boothMetricsRefetchMs, isMockApi } from "@/lib/api/client";
 import type { DashboardMetrics } from "@/lib/api/types";
 import { formatRM } from "@/lib/currency";
 import { LoadingFade } from "@/components/ui/LoadingFade";
@@ -39,6 +39,7 @@ function DashboardOverviewPage() {
     queryKey: ["dashboard-metrics", orgId],
     queryFn: () => api.getDashboardMetrics(orgId),
     enabled: !!orgId,
+    refetchInterval: boothMetricsRefetchMs,
   });
 
   const showEmptyHero = !isMockApi && !isLoading && workspaceIsEmpty(data);

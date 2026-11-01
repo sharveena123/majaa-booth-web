@@ -1,24 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
 import { api } from "@/lib/api/client";
+import type { AiConfigInput, CloudConfigInput } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-
-const schema = z.object({
-  accountOrEndpoint: z.string().min(3, "Required"),
-  bucketName: z.string().min(1, "Required"),
-  accessKeyId: z.string().min(1, "Required"),
-  secretAccessKey: z.string().min(1, "Required"),
-  publicGalleryDomain: z.string().min(3, "Required"),
-});
-
-type FormValues = z.infer<typeof schema>;
 
 export const Route = createFileRoute("/admin/organizations/$id/cloud")({
   component: CloudConfigPage,
@@ -33,98 +21,59 @@ function CloudConfigPage() {
     queryFn: () => api.getOrganization(id),
   });
 
-  const { data: cloud, isLoading } = useQuery({
+  const { data: cloud } = useQuery({
     queryKey: ["cloud", id],
     queryFn: () => api.getCloudConfig(id),
   });
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      accountOrEndpoint: "",
-      bucketName: cloud?.bucketName ?? "",
-      accessKeyId: "",
-      secretAccessKey: "",
-      publicGalleryDomain: cloud?.publicGalleryDomain ?? "",
-    },
+  const { data: ai } = useQuery({
+    queryKey: ["ai-config", id],
+    queryFn: () => api.getAiConfig(id),
   });
 
-  const saveMutation = useMutation({
-    mutationFn: (values: FormValues) => api.saveCloudConfig(id, values),
+  const onError = (err: { message?: string }) => toast.error(err.message ?? "Save failed");
+
+  const saveCloud = useMutation({
+    mutationFn: (values: CloudConfigInput) => api.saveCloudConfig(id, values),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cloud", id] });
-      form.reset({
-        accountOrEndpoint: "",
-        bucketName: cloud?.bucketName ?? "",
-        accessKeyId: "",
-        secretAccessKey: "",
-        publicGalleryDomain: form.getValues("publicGalleryDomain"),
-      });
-      toast.success("Cloud configuration saved (mock — secrets not stored)");
+      toast.success("R2 configuration saved. Booths pick it up on their next check-in.");
     },
-    onError: (err: { message?: string }) => toast.error(err.message ?? "Save failed"),
+    onError,
+  });
+
+  const saveAi = useMutation({
+    mutationFn: (values: AiConfigInput) => api.saveAiConfig(id, values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ai-config", id] });
+      toast.success("AI configuration saved. Booths pick it up on their next check-in.");
+    },
+    onError,
   });
 
   return (
-    <DashboardLayout
-      variant="admin"
-      nav={adminNav}
-      title="Cloud configuration"
-      breadcrumb={org?.name ?? id}
-    >
+    <DashboardLayout variant="admin" nav={adminNav} title="Cloud & AI configuration" breadcrumb={org?.name ?? id}>
       <Button asChild variant="ghost" size="sm" className="mb-4">
-        <Link to="/admin/organizations/$id" params={{ id }}>← Organization</Link>
+        <Link to="/admin/organizations/$id" params={{ id }}>
+          ← Organization
+        </Link>
       </Button>
 
-      <div className="glass max-w-2xl rounded-2xl p-5">
-        <p className="text-sm text-muted-foreground">
-          Configure R2 storage and public gallery domain. Secrets are never returned after save and are not persisted in
-          mock mode or browser storage. Production requires encrypted backend storage.
-        </p>
+      <p className="mb-6 max-w-3xl text-sm text-muted-foreground">
+        Organization defaults for every booth in {org?.name ?? "this organization"}. A booth with its own override (set on
+        its device page) uses that instead. Secrets are encrypted on the server and never shown again after saving.
+      </p>
 
-        {cloud?.configured && (
-          <p className="mt-4 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary-glow">
-            Configured ✓
-            {cloud.bucketName && <span className="ml-2 font-normal text-muted-foreground">Bucket: {cloud.bucketName}</span>}
-          </p>
-        )}
-
-        <form
-          className="mt-6 space-y-4"
-          onSubmit={form.handleSubmit(async (values) => {
-            await saveMutation.mutateAsync(values);
-          })}
-        >
-          <FormField label="Account / endpoint" error={form.formState.errors.accountOrEndpoint?.message}>
-            <Input className="bg-background/60" placeholder="https://…r2.cloudflarestorage.com" {...form.register("accountOrEndpoint")} />
-          </FormField>
-          <FormField label="Bucket name" error={form.formState.errors.bucketName?.message}>
-            <Input className="bg-background/60" {...form.register("bucketName")} />
-          </FormField>
-          <FormField label="Access key ID" error={form.formState.errors.accessKeyId?.message}>
-            <Input className="bg-background/60" type="password" autoComplete="off" {...form.register("accessKeyId")} />
-          </FormField>
-          <FormField label="Secret access key" error={form.formState.errors.secretAccessKey?.message}>
-            <Input className="bg-background/60" type="password" autoComplete="off" {...form.register("secretAccessKey")} />
-          </FormField>
-          <FormField label="Public gallery domain" error={form.formState.errors.publicGalleryDomain?.message}>
-            <Input className="bg-background/60" placeholder="gallery.example.com" {...form.register("publicGalleryDomain")} />
-          </FormField>
-          <Button type="submit" disabled={saveMutation.isPending || isLoading}>
-            Save configuration
-          </Button>
-        </form>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="glass rounded-2xl p-5">
+          <h2 className="mb-4 text-sm font-semibold">R2 bucket (guest galleries)</h2>
+          <CloudConfigForm current={cloud} saving={saveCloud.isPending} onSave={(v) => saveCloud.mutateAsync(v)} />
+        </section>
+        <section className="glass rounded-2xl p-5">
+          <h2 className="mb-4 text-sm font-semibold">Workers AI (AI photobooth & lenticular AI)</h2>
+          <AiConfigForm current={ai} saving={saveAi.isPending} onSave={(v) => saveAi.mutateAsync(v)} />
+        </section>
       </div>
     </DashboardLayout>
-  );
-}
-
-function FormField({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="label">{label}</label>
-      <div className="mt-2">{children}</div>
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-    </div>
   );
 }
