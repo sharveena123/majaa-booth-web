@@ -6,11 +6,10 @@ import { useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
 import { api } from "@/lib/api/client";
-import type { SubscriptionPlan, SubscriptionStatus } from "@/lib/api/types";
+import type { SubscriptionStatus } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/organizations/")({
@@ -62,16 +61,39 @@ function OrganizationsPage() {
         </Button>
       </div>
 
-      <div className="glass overflow-hidden rounded-2xl">
+      <ul className="glass divide-y divide-border rounded-2xl lg:hidden">
+        {!isLoading &&
+          filtered.map((o) => {
+            const activeDevices = (devicesQuery.data ?? []).filter((d) => d.organizationId === o.id).length;
+            return (
+              <li key={o.id} className="p-4">
+                <Link
+                  to="/admin/organizations/$id"
+                  params={{ id: o.id }}
+                  className="font-medium hover:text-primary-glow"
+                >
+                  {o.name}
+                </Link>
+                <p className="mt-0.5 text-xs text-muted-foreground">{o.contactEmail}</p>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span>{activeDevices} devices</span>
+                  <span className="capitalize">{o.subscriptionStatus.replace("_", " ")}</span>
+                  <span>{format(parseISO(o.createdAt), "d MMM yyyy")}</span>
+                </div>
+              </li>
+            );
+          })}
+      </ul>
+
+      <div className="glass hidden overflow-hidden rounded-2xl lg:block">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-5 py-3">Organization</th>
-              <th className="px-5 py-3 hidden md:table-cell">Plan</th>
               <th className="px-5 py-3">Devices</th>
-              <th className="px-5 py-3 hidden lg:table-cell">Allowance</th>
+              <th className="px-5 py-3">Allowance</th>
               <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3 hidden sm:table-cell">Created</th>
+              <th className="px-5 py-3">Created</th>
             </tr>
           </thead>
           <tbody>
@@ -90,13 +112,10 @@ function OrganizationsPage() {
                       </Link>
                       <p className="text-xs text-muted-foreground">{o.contactEmail}</p>
                     </td>
-                    <td className="px-5 py-3 hidden md:table-cell capitalize">{o.plan}</td>
                     <td className="px-5 py-3">{activeDevices}</td>
-                    <td className="px-5 py-3 hidden lg:table-cell">{o.machineAllowance}</td>
+                    <td className="px-5 py-3">{o.machineAllowance}</td>
                     <td className="px-5 py-3 capitalize">{o.subscriptionStatus.replace("_", " ")}</td>
-                    <td className="px-5 py-3 hidden sm:table-cell text-muted-foreground">
-                      {format(parseISO(o.createdAt), "d MMM yyyy")}
-                    </td>
+                    <td className="px-5 py-3 text-muted-foreground">{format(parseISO(o.createdAt), "d MMM yyyy")}</td>
                   </tr>
                 );
               })}
@@ -125,7 +144,7 @@ function CreateOrgDialog({
   onCreate: (payload: {
     name: string;
     contactEmail: string;
-    plan: SubscriptionPlan;
+    plan: "starter";
     machineAllowance: number;
     subscriptionStatus: SubscriptionStatus;
     featureEntitlements: { photo: boolean; video: boolean; lenticular: boolean; aiPhotobooth: boolean };
@@ -133,7 +152,6 @@ function CreateOrgDialog({
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [plan, setPlan] = useState<SubscriptionPlan>("starter");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -144,26 +162,17 @@ function CreateOrgDialog({
         <div className="space-y-3">
           <Input placeholder="Organization name" value={name} onChange={(e) => setName(e.target.value)} className="bg-background/60" />
           <Input placeholder="Contact email" value={email} onChange={(e) => setEmail(e.target.value)} className="bg-background/60" />
-          <Select value={plan} onValueChange={(v) => setPlan(v as SubscriptionPlan)}>
-            <SelectTrigger className="bg-background/60">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="starter">Starter</SelectItem>
-              <SelectItem value="professional">Professional</SelectItem>
-              <SelectItem value="enterprise">Enterprise</SelectItem>
-            </SelectContent>
-          </Select>
           <Button
             className="w-full"
+            disabled={!name.trim() || !email.trim()}
             onClick={() =>
               onCreate({
-                name,
-                contactEmail: email,
-                plan,
-                machineAllowance: plan === "enterprise" ? 10 : plan === "professional" ? 3 : 1,
+                name: name.trim(),
+                contactEmail: email.trim(),
+                plan: "starter",
+                machineAllowance: 3,
                 subscriptionStatus: "active",
-                featureEntitlements: { photo: true, video: true, lenticular: plan !== "starter", aiPhotobooth: plan === "enterprise" },
+                featureEntitlements: { photo: true, video: true, lenticular: true, aiPhotobooth: true },
               })
             }
           >

@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
-import { api, boothMetricsRefetchMs } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
+import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/admin/devices/")({
 });
 
 function AdminDevicesPage() {
+  const refetchInterval = useBoothMetricsRefetch();
   const [search, setSearch] = useState("");
   const [orgFilter, setOrgFilter] = useState("all");
   const [sort, setSort] = useState("name");
@@ -22,7 +24,7 @@ function AdminDevicesPage() {
   const { data: devices, isLoading } = useQuery({
     queryKey: ["devices"],
     queryFn: () => api.listDevices(),
-    refetchInterval: boothMetricsRefetchMs,
+    refetchInterval,
   });
 
   const { data: orgs } = useQuery({
@@ -89,7 +91,28 @@ function AdminDevicesPage() {
         </Select>
       </div>
 
-      <div className="glass overflow-x-auto rounded-2xl">
+      <ul className="glass divide-y divide-border rounded-2xl lg:hidden">
+        {!isLoading &&
+          rows.map((d) => (
+            <li key={d.id} className="p-4">
+              <Link to="/admin/devices/$id" params={{ id: d.id }} className="font-medium hover:text-primary-glow">
+                {d.name}
+              </Link>
+              <p className="mt-0.5 text-xs text-muted-foreground">{d.id}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{orgName(d.organizationId)}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <ConnectivityBadge status={deviceConnectivity(d.lastOnlineAt)} />
+                <LockBadge locked={d.locked} />
+                <span className="text-xs text-muted-foreground">AI {d.aiPhotosGenerated}</span>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Last online {format(parseISO(d.lastOnlineAt), "d MMM yyyy, HH:mm")}
+              </p>
+            </li>
+          ))}
+      </ul>
+
+      <div className="glass hidden overflow-x-auto rounded-2xl lg:block">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-border text-left text-xs text-muted-foreground">
             <tr>

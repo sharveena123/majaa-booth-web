@@ -1,32 +1,71 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
+import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useOrganizationId } from "@/hooks/use-org-id";
-import { api, boothMetricsRefetchMs, isRealApi } from "@/lib/api/client";
+import { api, isRealApi } from "@/lib/api/client";
+import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
+import type { AiConfigInput, CloudConfigInput, ConfigSource } from "@/lib/api/types";
 import { LoadingFade } from "@/components/ui/LoadingFade";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard/machines/$id")({
   component: MachineDetailPage,
 });
 
 function MachineDetailPage() {
+  const refetchInterval = useBoothMetricsRefetch();
   const { id } = Route.useParams();
   const orgId = useOrganizationId();
+  const qc = useQueryClient();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["machine", id, orgId],
     queryFn: async () => {
       const device = await api.getDevice(id);
-      // The real API already limits this to the subscriber's org and machines linked to their email.
       if (!isRealApi && device.organizationId !== orgId) throw new Error("Not found");
       return device;
     },
     enabled: !!orgId,
-    refetchInterval: boothMetricsRefetchMs,
+    refetchInterval,
+  });
+
+  const { data: config } = useQuery({
+    queryKey: ["org-device-config", orgId, id],
+    queryFn: () => api.getOrgDeviceConfig(orgId, id),
+    enabled: !!orgId && !!id,
+  });
+
+  const invalidateConfig = () => qc.invalidateQueries({ queryKey: ["org-device-config", orgId, id] });
+  const onError = (err: { message?: string }) => toast.error(err.message ?? "Update failed");
+  const configDone = (msg: string) => () => {
+    invalidateConfig();
+    toast.success(msg);
+  };
+
+  const saveCloud = useMutation({
+    mutationFn: (v: CloudConfigInput) => api.saveOrgDeviceCloudConfig(orgId, id, v),
+    onSuccess: configDone("R2 override saved for this machine"),
+    onError,
+  });
+  const clearCloud = useMutation({
+    mutationFn: () => api.clearOrgDeviceCloudConfig(orgId, id),
+    onSuccess: configDone("Override removed — this booth uses your organization R2 settings"),
+    onError,
+  });
+  const saveAi = useMutation({
+    mutationFn: (v: AiConfigInput) => api.saveOrgDeviceAiConfig(orgId, id, v),
+    onSuccess: configDone("AI override saved for this machine"),
+    onError,
+  });
+  const clearAi = useMutation({
+    mutationFn: () => api.clearOrgDeviceAiConfig(orgId, id),
+    onSuccess: configDone("Override removed — this booth uses your organization AI settings"),
+    onError,
   });
 
   const conn = data ? deviceConnectivity(data.lastOnlineAt) : "offline";
@@ -53,9 +92,6 @@ function MachineDetailPage() {
               <Row label="Last online" value={format(parseISO(data.lastOnlineAt), "d MMM yyyy, HH:mm")} />
               <Row label="AI photos generated" value={String(data.aiPhotosGenerated)} />
             </dl>
-            <p className="mt-4 text-xs text-muted-foreground">
-              Subscriber view is read-only. Cloud credentials and privileged secrets are never shown here.
-            </p>
           </section>
           <section className="glass rounded-2xl p-5">
             <h2 className="text-sm font-semibold">Allowed features</h2>
@@ -66,11 +102,58 @@ function MachineDetailPage() {
               <FeatureRow label="AI Photobooth" enabled={data.features.aiPhotobooth} />
             </ul>
           </section>
+
+          <section className="glass rounded-2xl p-5 lg:col-span-2">
+            <h2 className="text-sm font-semibold">Cloud & AI for this machine</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Leave blank to use your organization defaults from Settings. Saving here applies only to this booth.
+            </p>
+            <div className="mt-5 grid gap-6 lg:grid-cols-2">
+              <div>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
+                  R2 bucket <SourceBadge source={config?.cloud.source} />
+                </h3>
+                <CloudConfigForm
+                  current={config?.cloud.source === "device" ? config.cloud : { configured: false }}
+                  saving={saveCloud.isPending || clearCloud.isPending}
+                  onSave={(v) => saveCloud.mutateAsync(v)}
+                  onClear={() => clearCloud.mutate()}
+                  clearLabel="Use organization default"
+                />
+                {config?.cloud.source === "organization" && config.cloud.configured && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Using organization bucket {config.cloud.bucketName}. Save here to override for this machine only.
+                  </p>
+                )}
+              </div>
+              <div>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
+                  Workers AI <SourceBadge source={config?.ai.source} />
+                </h3>
+                <AiConfigForm
+                  current={config?.ai.source === "device" ? config.ai : { configured: false }}
+                  saving={saveAi.isPending || clearAi.isPending}
+                  onSave={(v) => saveAi.mutateAsync(v)}
+                  onClear={() => clearAi.mutate()}
+                  clearLabel="Use organization default"
+                />
+                {config?.ai.source === "organization" && config.ai.configured && (
+                  <p className="mt-3 text-xs text-muted-foreground">Using organization AI settings. Save here to override.</p>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
         )}
       </LoadingFade>
     </DashboardLayout>
   );
+}
+
+function SourceBadge({ source }: { source: ConfigSource | undefined }) {
+  if (!source || source === "none") return <span className="text-xs font-normal text-muted-foreground">· not set</span>;
+  if (source === "organization") return <span className="text-xs font-normal text-primary-glow">· organization</span>;
+  return <span className="text-xs font-normal text-amber-200/90">· this machine</span>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

@@ -16,6 +16,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminLayoutRouteImport } from './routes/admin/_layout'
+import { Route as AdminTeamRouteImport } from './routes/admin/team'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardLayoutRouteImport } from './routes/dashboard/_layout'
 import { Route as AdminDevicesIndexRouteImport } from './routes/admin/devices/index'
@@ -64,6 +65,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminLayoutRoute = AdminLayoutRouteImport.update({
   id: '/admin/_layout',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminTeamRoute = AdminTeamRouteImport.update({
+  id: '/admin/team',
+  path: '/admin/team',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AdminLayoutRoute
+  '/admin/team': typeof AdminTeamRoute
   '/dashboard': typeof DashboardLayoutRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AdminIndexRoute
+  '/admin/team': typeof AdminTeamRoute
   '/dashboard': typeof DashboardIndexRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/admin/_layout': typeof AdminLayoutRoute
+  '/admin/team': typeof AdminTeamRoute
   '/dashboard/_layout': typeof DashboardLayoutRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/admin'
+    | '/admin/team'
     | '/dashboard'
     | '/admin/'
     | '/dashboard/'
@@ -238,6 +248,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/admin'
+    | '/admin/team'
     | '/dashboard'
     | '/admin/devices/$id'
     | '/admin/devices/link'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/admin/_layout'
+    | '/admin/team'
     | '/dashboard/_layout'
     | '/admin/'
     | '/dashboard/'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   TermsRoute: typeof TermsRoute
   AdminLayoutRoute: typeof AdminLayoutRoute
+  AdminTeamRoute: typeof AdminTeamRoute
   DashboardLayoutRoute: typeof DashboardLayoutRoute
   AdminIndexRoute: typeof AdminIndexRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -348,6 +361,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/team': {
+      id: '/admin/team'
+      path: '/admin/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AdminTeamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   TermsRoute: TermsRoute,
   AdminLayoutRoute: AdminLayoutRoute,
+  AdminTeamRoute: AdminTeamRoute,
   DashboardLayoutRoute: DashboardLayoutRoute,
   AdminIndexRoute: AdminIndexRoute,
   DashboardIndexRoute: DashboardIndexRoute,

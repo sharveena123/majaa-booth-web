@@ -24,6 +24,7 @@ import {
   type SessionUser,
   type UserRole,
 } from "@/lib/auth/session";
+import { api, isRealApi } from "@/lib/api/client";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { isFirebaseAuthEnabled, isMockAuthEnabled } from "@/lib/firebase/config";
 
@@ -55,7 +56,17 @@ function firebaseAuth() {
 }
 
 async function persistFirebaseUser(fbUser: User, businessName?: string) {
-  const session = await sessionFromFirebaseUser(fbUser);
+  let session = await sessionFromFirebaseUser(fbUser);
+  if (isRealApi) {
+    try {
+      const me = await api.fetchMe();
+      if (me.uid === session.id) {
+        session = { ...session, role: me.role };
+      }
+    } catch (err) {
+      console.warn("Could not sync role from API", err);
+    }
+  }
   setSession(session);
   if (session.role === "subscriber") {
     try {

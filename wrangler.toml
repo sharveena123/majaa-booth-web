@@ -1,0 +1,5 @@
+# Merged by Nitro into `.output/server/wrangler.json` on `npm run build`.
+# Nitro otherwise sets compatibility_date to "today", which can be ahead of UTC and fail deploy (10021).
+name = "sharveena123-majaa-booth-web"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]

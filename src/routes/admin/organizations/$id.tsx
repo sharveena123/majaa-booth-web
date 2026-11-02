@@ -1,16 +1,29 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
+import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
 import { api } from "@/lib/api/client";
+import type { AiConfigInput, CloudConfigInput, FeatureEntitlements, Organization, SubscriptionStatus } from "@/lib/api/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LoadingFade } from "@/components/ui/LoadingFade";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import type { FeatureEntitlements, Organization, SubscriptionPlan, SubscriptionStatus } from "@/lib/api/types";
 
 const FEATURE_LABELS: Record<keyof FeatureEntitlements, string> = {
   photo: "Photo",
@@ -25,6 +38,7 @@ export const Route = createFileRoute("/admin/organizations/$id")({
 
 function OrganizationDetailPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
 
   const { data: org, isLoading } = useQuery({
@@ -42,14 +56,51 @@ function OrganizationDetailPage() {
     queryFn: () => api.getCloudConfig(id),
   });
 
+  const { data: ai } = useQuery({
+    queryKey: ["ai-config", id],
+    queryFn: () => api.getAiConfig(id),
+  });
+
   const updateMutation = useMutation({
     mutationFn: (patch: Partial<Organization>) => api.updateOrganization(id, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["organization", id] });
+      qc.invalidateQueries({ queryKey: ["organizations"] });
       qc.invalidateQueries({ queryKey: ["devices"] });
       toast.success("Organization updated. Booths apply it at their next check-in.");
     },
     onError: (err: { message?: string }) => toast.error(err.message ?? "Update failed"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => api.deleteOrganization(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["organizations"] });
+      qc.invalidateQueries({ queryKey: ["devices"] });
+      toast.success("Organization deleted");
+      navigate({ to: "/admin/organizations" });
+    },
+    onError: (err: { message?: string }) => toast.error(err.message ?? "Delete failed"),
+  });
+
+  const onConfigError = (err: { message?: string }) => toast.error(err.message ?? "Save failed");
+
+  const saveCloud = useMutation({
+    mutationFn: (values: CloudConfigInput) => api.saveCloudConfig(id, values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["cloud", id] });
+      toast.success("R2 saved for this organization. Linked booths use it unless they have a device override.");
+    },
+    onError: onConfigError,
+  });
+
+  const saveAi = useMutation({
+    mutationFn: (values: AiConfigInput) => api.saveAiConfig(id, values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ai-config", id] });
+      toast.success("AI config saved for this organization. Linked booths use it unless they have a device override.");
+    },
+    onError: onConfigError,
   });
 
   const locksBooths = !!org && (org.accountLocked || org.subscriptionStatus === "past_due" || org.subscriptionStatus === "cancelled");
@@ -69,19 +120,27 @@ function OrganizationDetailPage() {
       <LoadingFade loading={isLoading && !org}>
       {!org ? null : (
       <>
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link to="/admin/organizations">← Organizations</Link>
-        </Button>
-        <Button asChild variant="secondary" size="sm" className="ml-2">
-          <Link to="/admin/organizations/$id/cloud" params={{ id }}>Cloud & AI configuration</Link>
         </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="glass rounded-2xl p-5">
-          <h2 className="text-sm font-semibold">Plan & subscription</h2>
+          <h2 className="text-sm font-semibold">Details</h2>
           <div className="mt-4 space-y-3">
+            <Field label="Organization name">
+              <Input
+                key={org.name}
+                defaultValue={org.name}
+                className="bg-background/60"
+                onBlur={(e) => {
+                  const name = e.target.value.trim();
+                  if (name && name !== org.name) updateMutation.mutate({ name });
+                }}
+              />
+            </Field>
             <Field label="Contact email">
               <Input
                 defaultValue={org.contactEmail}
@@ -89,21 +148,38 @@ function OrganizationDetailPage() {
                 onBlur={(e) => updateMutation.mutate({ contactEmail: e.target.value })}
               />
             </Field>
-            <Field label="Plan">
-              <Select
-                defaultValue={org.plan}
-                onValueChange={(v) => updateMutation.mutate({ plan: v as SubscriptionPlan })}
-              >
-                <SelectTrigger className="bg-background/60">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="starter">Starter</SelectItem>
-                  <SelectItem value="professional">Professional</SelectItem>
-                  <SelectItem value="enterprise">Enterprise</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
+            <p className="text-xs text-muted-foreground">Created {format(parseISO(org.createdAt), "d MMM yyyy")}</p>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="danger" size="sm" className="mt-2">
+                  Delete organization
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="border-border bg-deep">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes the organization, its orders, and org-level cloud/AI settings. Booths linked to this org
+                    become unassigned but keep working until you link them elsewhere. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => deleteMutation.mutate()}
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </section>
+
+        <section className="glass rounded-2xl p-5">
+          <h2 className="text-sm font-semibold">Subscription & access</h2>
+          <div className="mt-4 space-y-3">
             <Field label="Status">
               <Select
                 defaultValue={org.subscriptionStatus}
@@ -135,8 +211,7 @@ function OrganizationDetailPage() {
               <div>
                 <p className="text-sm font-medium">Account lock</p>
                 <p className="text-xs text-muted-foreground">
-                  Locks every booth in this organization (e.g. unpaid). Booths can still edit events but cannot start
-                  guest sessions. Past due and cancelled statuses also lock.
+                  Locks every booth in this organization. Past due and cancelled statuses also lock.
                 </p>
               </div>
               <Switch checked={!!org.accountLocked} onCheckedChange={(accountLocked) => updateMutation.mutate({ accountLocked })} />
@@ -146,30 +221,47 @@ function OrganizationDetailPage() {
                 All booths in this organization are currently locked.
               </p>
             )}
-            <p className="text-xs text-muted-foreground">Created {format(parseISO(org.createdAt), "d MMM yyyy")}</p>
           </div>
         </section>
 
-        <section className="glass rounded-2xl p-5">
-          <h2 className="text-sm font-semibold">Cloud & AI</h2>
+        <section className="glass rounded-2xl p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold">Organization cloud & AI (defaults)</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            Every booth linked to this organization uses these credentials on check-in. Set per-device overrides on a
+            device&apos;s page only when a booth needs different keys; clear the override to fall back here.
+          </p>
           <p className="mt-2 text-sm">
-            R2 status:{" "}
+            R2:{" "}
             {cloud?.configured ? (
-              <span className="font-semibold text-primary-glow">Configured ✓</span>
+              <span className="font-semibold text-primary-glow">Configured</span>
+            ) : (
+              <span className="text-muted-foreground">Not configured</span>
+            )}
+            {cloud?.publicGalleryDomain && (
+              <span className="ml-2 text-xs text-muted-foreground">· {cloud.publicGalleryDomain}</span>
+            )}
+            {" · "}
+            AI:{" "}
+            {ai?.configured ? (
+              <span className="font-semibold text-primary-glow">Configured</span>
             ) : (
               <span className="text-muted-foreground">Not configured</span>
             )}
           </p>
-          {cloud?.publicGalleryDomain && (
-            <p className="mt-1 text-xs text-muted-foreground">Gallery: {cloud.publicGalleryDomain}</p>
-          )}
-          <p className="mt-4 text-sm">
-            Total AI photos (assigned devices):{" "}
-            <strong>{assigned.reduce((s, d) => s + d.aiPhotosGenerated, 0)}</strong>
-          </p>
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Default feature entitlements
-          </h3>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-3 text-sm font-medium">R2 bucket (guest galleries)</h3>
+              <CloudConfigForm current={cloud} saving={saveCloud.isPending} onSave={(v) => saveCloud.mutateAsync(v)} />
+            </div>
+            <div>
+              <h3 className="mb-3 text-sm font-medium">Workers AI</h3>
+              <AiConfigForm current={ai} saving={saveAi.isPending} onSave={(v) => saveAi.mutateAsync(v)} />
+            </div>
+          </div>
+        </section>
+
+        <section className="glass rounded-2xl p-5">
+          <h2 className="text-sm font-semibold">Default feature entitlements</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Used by booths without their own entitlement setting. Change one booth on its device page.
           </p>
@@ -184,9 +276,13 @@ function OrganizationDetailPage() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Total AI photos (assigned devices):{" "}
+            <strong className="text-foreground">{assigned.reduce((s, d) => s + d.aiPhotosGenerated, 0)}</strong>
+          </p>
         </section>
 
-        <section className="glass rounded-2xl p-5 lg:col-span-2">
+        <section className="glass rounded-2xl p-5">
           <h2 className="text-sm font-semibold">Assigned devices ({assigned.length})</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {assigned.map((d) => (

@@ -10,6 +10,36 @@ export interface FeatureEntitlements {
   aiPhotobooth: boolean;
 }
 
+export type PlatformUserRole = "superadmin" | "subscriber";
+
+export interface MeProfile {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  role: PlatformUserRole;
+}
+
+export interface PlatformUserSearchHit {
+  firebaseUid: string;
+  email: string;
+  displayName: string | null;
+  lastSeenAt: string;
+}
+
+export interface SuperadminGrant {
+  id: string;
+  firebaseUid: string | null;
+  email: string;
+  grantedByUid: string | null;
+  grantedAt: string;
+  source: "granted";
+}
+
+export interface BootstrapSuperadmin {
+  email: string;
+  source: "bootstrap";
+}
+
 export interface Organization {
   id: string;
   name: string;

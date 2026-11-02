@@ -246,3 +246,47 @@
   background: oklch(0.18 0.04 300 / 65%);
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
+
+/* Mobile / touch: drop expensive blur & motion (major scroll jank source). */
+@media (max-width: 1023px), (hover: none) and (pointer: coarse) {
+  .glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: oklch(0.14 0.04 300 / 98%);
+    box-shadow: 0 1px 0 oklch(0.56 0.25 302 / 10%);
+  }
+
+  .canvas-bg {
+    background: oklch(0.1 0.04 300);
+  }
+
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-sm {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .marketing-glow-orb {
+    display: none !important;
+  }
+
+  .animate-drift,
+  .animate-float,
+  .animate-float-slow,
+  .animate-neon-flow-y,
+  .animate-neon-flow-x,
+  .animate-gradient-shift {
+    animation: none !important;
+  }
+
+  .dashboard-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@utility safe-area-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}

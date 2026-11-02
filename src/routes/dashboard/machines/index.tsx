@@ -6,7 +6,8 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useOrganizationId } from "@/hooks/use-org-id";
-import { api, boothMetricsRefetchMs } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
+import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/dashboard/machines/")({
 });
 
 function MachinesPage() {
+  const refetchInterval = useBoothMetricsRefetch();
   const orgId = useOrganizationId();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -25,7 +27,7 @@ function MachinesPage() {
     queryKey: ["machines", orgId],
     queryFn: () => api.listDevicesForOrg(orgId),
     enabled: !!orgId,
-    refetchInterval: boothMetricsRefetchMs,
+    refetchInterval,
   });
 
   const filtered = useMemo(() => {
@@ -60,26 +62,22 @@ function MachinesPage() {
         </Select>
       </div>
 
-      <div className="glass overflow-hidden rounded-2xl">
-        <table className="w-full text-sm">
-          <thead className="border-b border-border text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="px-5 py-3">Machine</th>
-              <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3">Lock</th>
-              <th className="px-5 py-3 hidden md:table-cell">Features</th>
-              <th className="px-5 py-3 hidden lg:table-cell">AI photos</th>
-              <th className="px-5 py-3 hidden sm:table-cell">Last online</th>
-            </tr>
-          </thead>
-          <tbody>
+      {!isLoading && !filtered.length && (
+        <p className="glass rounded-2xl px-5 py-12 text-center text-sm text-muted-foreground">
+          {(data ?? []).length === 0
+            ? "No booths linked yet. Pair a device after installation to see it here."
+            : "No machines match your filters."}
+        </p>
+      )}
+
+      {(isLoading || filtered.length > 0) && (
+        <>
+          <ul className="glass divide-y divide-border rounded-2xl lg:hidden">
             {isLoading &&
               Array.from({ length: 3 }).map((_, i) => (
-                <tr key={i}>
-                  <td colSpan={6} className="px-5 py-3">
-                    <Skeleton className="h-8 w-full" />
-                  </td>
-                </tr>
+                <li key={i} className="p-4">
+                  <Skeleton className="h-16 w-full" />
+                </li>
               ))}
             {!isLoading &&
               filtered.map((d) => {
@@ -89,37 +87,79 @@ function MachinesPage() {
                   .map(([k]) => k.replace("aiPhotobooth", "AI"))
                   .join(", ");
                 return (
-                  <tr key={d.id} className="border-b border-border/60">
-                    <td className="px-5 py-3">
-                      <Link to="/dashboard/machines/$id" params={{ id: d.id }} className="font-medium hover:text-primary-glow">
-                        {d.name}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">{d.id}</p>
-                    </td>
-                    <td className="px-5 py-3">
+                  <li key={d.id} className="p-4">
+                    <Link to="/dashboard/machines/$id" params={{ id: d.id }} className="font-medium hover:text-primary-glow">
+                      {d.name}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{d.id}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       <ConnectivityBadge status={conn} />
-                    </td>
-                    <td className="px-5 py-3">
                       <LockBadge locked={d.locked} />
-                    </td>
-                    <td className="px-5 py-3 hidden md:table-cell text-xs text-muted-foreground">{features || "—"}</td>
-                    <td className="px-5 py-3 hidden lg:table-cell">{d.aiPhotosGenerated}</td>
-                    <td className="px-5 py-3 hidden sm:table-cell text-xs text-muted-foreground">
-                      {format(parseISO(d.lastOnlineAt), "d MMM yyyy, HH:mm")}
-                    </td>
-                  </tr>
+                    </div>
+                    {features ? <p className="mt-2 text-xs text-muted-foreground">{features}</p> : null}
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      AI {d.aiPhotosGenerated} · {format(parseISO(d.lastOnlineAt), "d MMM yyyy, HH:mm")}
+                    </p>
+                  </li>
                 );
               })}
-          </tbody>
-        </table>
-        {!isLoading && !filtered.length && (
-          <p className="px-5 py-12 text-center text-sm text-muted-foreground">
-            {(data ?? []).length === 0
-              ? "No booths linked yet. Pair a device after installation to see it here."
-              : "No machines match your filters."}
-          </p>
-        )}
-      </div>
+          </ul>
+
+          <div className="glass hidden overflow-hidden rounded-2xl lg:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-5 py-3">Machine</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Lock</th>
+                  <th className="px-5 py-3">Features</th>
+                  <th className="px-5 py-3">AI photos</th>
+                  <th className="px-5 py-3">Last online</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading &&
+                  Array.from({ length: 3 }).map((_, i) => (
+                    <tr key={i}>
+                      <td colSpan={6} className="px-5 py-3">
+                        <Skeleton className="h-8 w-full" />
+                      </td>
+                    </tr>
+                  ))}
+                {!isLoading &&
+                  filtered.map((d) => {
+                    const conn = deviceConnectivity(d.lastOnlineAt);
+                    const features = Object.entries(d.features)
+                      .filter(([, on]) => on)
+                      .map(([k]) => k.replace("aiPhotobooth", "AI"))
+                      .join(", ");
+                    return (
+                      <tr key={d.id} className="border-b border-border/60">
+                        <td className="px-5 py-3">
+                          <Link to="/dashboard/machines/$id" params={{ id: d.id }} className="font-medium hover:text-primary-glow">
+                            {d.name}
+                          </Link>
+                          <p className="text-xs text-muted-foreground">{d.id}</p>
+                        </td>
+                        <td className="px-5 py-3">
+                          <ConnectivityBadge status={conn} />
+                        </td>
+                        <td className="px-5 py-3">
+                          <LockBadge locked={d.locked} />
+                        </td>
+                        <td className="px-5 py-3 text-xs text-muted-foreground">{features || "—"}</td>
+                        <td className="px-5 py-3">{d.aiPhotosGenerated}</td>
+                        <td className="px-5 py-3 text-xs text-muted-foreground">
+                          {format(parseISO(d.lastOnlineAt), "d MMM yyyy, HH:mm")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </DashboardLayout>
   );
 }

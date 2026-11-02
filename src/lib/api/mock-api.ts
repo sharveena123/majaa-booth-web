@@ -126,6 +126,20 @@ export const mockApi = {
     return db.organizations[idx];
   },
 
+  async deleteOrganization(id: string): Promise<void> {
+    await delay();
+    const db = getMockDb();
+    const idx = db.organizations.findIndex((o) => o.id === id);
+    if (idx < 0) notFound("Organization not found");
+    db.organizations.splice(idx, 1);
+    delete db.cloudByOrg[id];
+    if (db.aiByOrg) delete db.aiByOrg[id];
+    for (const d of db.devices) {
+      if (d.organizationId === id) d.organizationId = "";
+    }
+    saveWorkspaceDb();
+  },
+
   async getCloudConfig(orgId: string): Promise<CloudConfigPublic> {
     await delay();
     return getMockDb().cloudByOrg[orgId] ?? { configured: false };
@@ -159,6 +173,46 @@ export const mockApi = {
     db.aiByOrg = { ...db.aiByOrg, [orgId]: saved };
     saveWorkspaceDb();
     return saved;
+  },
+
+  async getOrgDeviceConfig(orgId: string, deviceId: string): Promise<DeviceConfigSummary> {
+    await delay();
+    const device = getMockDb().devices.find((d) => d.id === deviceId);
+    if (!device) notFound("Device not found");
+    assertOrgAccess(orgId, device.organizationId);
+    return mockApi.getDeviceConfig(deviceId);
+  },
+
+  async saveOrgDeviceCloudConfig(orgId: string, deviceId: string, input: CloudConfigInput): Promise<CloudConfigPublic> {
+    await delay();
+    const device = getMockDb().devices.find((d) => d.id === deviceId);
+    if (!device) notFound("Device not found");
+    assertOrgAccess(orgId, device.organizationId);
+    return mockApi.saveDeviceCloudConfig(deviceId, input);
+  },
+
+  async clearOrgDeviceCloudConfig(orgId: string, deviceId: string): Promise<void> {
+    await delay();
+    const device = getMockDb().devices.find((d) => d.id === deviceId);
+    if (!device) notFound("Device not found");
+    assertOrgAccess(orgId, device.organizationId);
+    return mockApi.clearDeviceCloudConfig(deviceId);
+  },
+
+  async saveOrgDeviceAiConfig(orgId: string, deviceId: string, input: AiConfigInput): Promise<AiConfigPublic> {
+    await delay();
+    const device = getMockDb().devices.find((d) => d.id === deviceId);
+    if (!device) notFound("Device not found");
+    assertOrgAccess(orgId, device.organizationId);
+    return mockApi.saveDeviceAiConfig(deviceId, input);
+  },
+
+  async clearOrgDeviceAiConfig(orgId: string, deviceId: string): Promise<void> {
+    await delay();
+    const device = getMockDb().devices.find((d) => d.id === deviceId);
+    if (!device) notFound("Device not found");
+    assertOrgAccess(orgId, device.organizationId);
+    return mockApi.clearDeviceAiConfig(deviceId);
   },
 
   async getDeviceConfig(deviceId: string): Promise<DeviceConfigSummary> {
@@ -469,6 +523,50 @@ export const mockApi = {
       monthlySeries,
       orders: [...orders].sort((a, b) => b.eventDate.localeCompare(a.eventDate)),
     };
+  },
+
+  async fetchMe() {
+    await delay();
+    return {
+      uid: "mock",
+      email: "demo@snapstudio.my",
+      emailVerified: true,
+      role: "subscriber" as const,
+    };
+  },
+
+  async searchPlatformUsers(q: string) {
+    await delay();
+    const needle = q.trim().toLowerCase();
+    const hits = [
+      { firebaseUid: "uid-demo-1", email: "demo@snapstudio.my", displayName: "Sharveena", lastSeenAt: new Date().toISOString() },
+      { firebaseUid: "uid-demo-2", email: "guest@studio.com", displayName: "Guest Studio", lastSeenAt: new Date().toISOString() },
+    ].filter((u) => !needle || u.email.includes(needle) || (u.displayName?.toLowerCase().includes(needle) ?? false));
+    return { users: hits };
+  },
+
+  async listSuperadmins() {
+    await delay();
+    return {
+      granted: [] as import("./types").SuperadminGrant[],
+      bootstrap: [{ email: "admin@majaa.app", source: "bootstrap" as const }],
+    };
+  },
+
+  async grantSuperadmin(input: { email: string; firebaseUid?: string | null }) {
+    await delay();
+    return {
+      id: "grant-mock-1",
+      firebaseUid: input.firebaseUid ?? null,
+      email: input.email.toLowerCase(),
+      grantedByUid: "mock-admin",
+      grantedAt: new Date().toISOString(),
+      source: "granted" as const,
+    };
+  },
+
+  async revokeSuperadmin(_grantId: string) {
+    await delay();
   },
 
   async getAdminOverview(): Promise<AdminOverviewMetrics> {

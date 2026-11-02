@@ -1,24 +1,33 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Cpu, Link2, Lock, Sparkles } from "lucide-react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { DeviceStatusSummary } from "@/components/dashboard/DeviceStatusSummary";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
-import { api, boothMetricsRefetchMs } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
+import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format, parseISO } from "date-fns";
+
+const DeviceStatusChart = lazy(() =>
+  import("@/components/dashboard/DeviceStatusChart").then((m) => ({ default: m.DeviceStatusChart })),
+);
 
 export const Route = createFileRoute("/admin/")({
   component: AdminOverviewPage,
 });
 
 function AdminOverviewPage() {
+  const refetchInterval = useBoothMetricsRefetch();
+  const showChart = useIsDesktop();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-overview"],
     queryFn: () => api.getAdminOverview(),
-    refetchInterval: boothMetricsRefetchMs,
+    refetchInterval,
   });
 
   const chartData = data
@@ -62,26 +71,15 @@ function AdminOverviewPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="glass rounded-2xl p-5">
           <h2 className="text-sm font-semibold">Device status</h2>
-          <div className="mt-4 h-56">
+          <div className="mt-4 min-h-[10rem] lg:h-56">
             {isLoading ? (
-              <Skeleton className="h-full w-full" />
+              <Skeleton className="h-full w-full min-h-[10rem]" />
+            ) : showChart ? (
+              <Suspense fallback={<Skeleton className="h-56 w-full" />}>
+                <DeviceStatusChart data={chartData} />
+              </Suspense>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={4}>
-                    {chartData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      background: "oklch(0.14 0.04 300)",
-                      border: "1px solid oklch(0.56 0.25 302 / 15%)",
-                      borderRadius: 12,
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <DeviceStatusSummary counts={data?.deviceStatusCounts ?? { online: 0, stale: 0, offline: 0 }} />
             )}
           </div>
         </section>
@@ -95,7 +93,7 @@ function AdminOverviewPage() {
                   {o.name}
                 </Link>
                 <span className="text-xs text-muted-foreground">
-                  {o.activeDevices} devices · {o.plan}
+                  {o.activeDevices} devices · {o.status.replace("_", " ")}
                 </span>
               </li>
             ))}

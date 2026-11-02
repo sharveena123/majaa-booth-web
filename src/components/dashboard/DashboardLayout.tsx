@@ -100,12 +100,12 @@ export function DashboardLayout({
   );
 
   return (
-    <div className="flex h-screen max-h-[100dvh] overflow-hidden canvas-bg">
+    <div className="canvas-bg flex min-h-[100dvh] flex-col lg:h-screen lg:max-h-[100dvh] lg:flex-row lg:overflow-hidden">
       {variant === "subscriber" && user?.authProvider === "firebase" && <OnboardingTour userId={user.id} />}
-      <aside className="hidden w-60 shrink-0 border-r border-border bg-deep/40 lg:block">{sidebar}</aside>
+      <aside className="hidden w-60 shrink-0 self-stretch border-r border-border bg-deep/40 lg:block">{sidebar}</aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-md lg:px-6">
+        <header className="sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-border bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:backdrop-blur-none lg:bg-background/80 lg:px-6 lg:py-3 lg:pt-3 lg:backdrop-blur-md">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" data-tour="nav-menu-mobile">
@@ -129,9 +129,9 @@ export function DashboardLayout({
             </div>
           )}
 
-          <Button variant="ghost" size="icon" className="relative shrink-0">
+          <Button variant="ghost" size="icon" className="relative hidden shrink-0 sm:inline-flex">
             <Bell className="h-5 w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-highlight animate-pulse-dot" />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-highlight lg:animate-pulse-dot" />
           </Button>
 
           <DropdownMenu>
@@ -172,7 +172,7 @@ export function DashboardLayout({
           </DropdownMenu>
         </header>
 
-        <main className="scrollbar-hidden relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6">
+        <main className="dashboard-scroll scrollbar-hidden relative min-h-0 flex-1 touch-manipulation overflow-y-auto overflow-x-hidden p-4 safe-area-pb lg:p-6">
           {variant === "subscriber" && !orgReady ? (
             <DashboardWorkspaceLoader />
           ) : (

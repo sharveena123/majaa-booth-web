@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { useIsMobileDashboard } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 
 type Rect = { top: number; left: number; width: number; height: number };
@@ -239,6 +240,7 @@ function AnchoredTourStep({
 
 export function OnboardingTour({ userId }: { userId: string | undefined }) {
   const navigate = useNavigate();
+  const isMobile = useIsMobileDashboard();
   const { open, step, stepIndex, steps, isLast, isWelcome, next, back, dismiss } = useOnboarding(userId);
 
   useEffect(() => {
@@ -278,9 +280,9 @@ export function OnboardingTour({ userId }: { userId: string | undefined }) {
             <Button type="button" variant="ghost" size="sm" onClick={dismiss}>
               Skip tour
             </Button>
-            <Button type="button" size="sm" onClick={next}>
-              Show me around
-              <ChevronRight className="h-4 w-4" />
+            <Button type="button" size="sm" onClick={isMobile ? dismiss : next}>
+              {isMobile ? "Got it" : "Show me around"}
+              {!isMobile && <ChevronRight className="h-4 w-4" />}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -289,6 +291,8 @@ export function OnboardingTour({ userId }: { userId: string | undefined }) {
   }
 
   if (!step.target) return null;
+
+  if (isMobile) return null;
 
   return (
     <AnchoredTourStep

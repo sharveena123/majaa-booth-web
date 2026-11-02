@@ -86,15 +86,17 @@ export const httpApi: MajaaApi = {
   updateOrganization: (id, patch: Partial<Organization>) =>
     request<Organization>("PATCH", `/v1/admin/organizations/${enc(id)}`, patch),
 
+  deleteOrganization: (id) => request<void>("DELETE", `/v1/admin/organizations/${enc(id)}`),
+
   getCloudConfig: (orgId) => get<CloudConfigPublic>(`/v1/orgs/${enc(orgId)}/cloud`),
 
   saveCloudConfig: (orgId, input: CloudConfigInput) =>
-    request<CloudConfigPublic>("PUT", `/v1/admin/organizations/${enc(orgId)}/cloud`, input),
+    request<CloudConfigPublic>("PUT", `/v1/orgs/${enc(orgId)}/cloud`, input),
 
-  getAiConfig: (orgId) => get<AiConfigPublic>(`/v1/admin/organizations/${enc(orgId)}/ai`),
+  getAiConfig: (orgId) => get<AiConfigPublic>(`/v1/orgs/${enc(orgId)}/ai`),
 
   saveAiConfig: (orgId, input: AiConfigInput) =>
-    request<AiConfigPublic>("PUT", `/v1/admin/organizations/${enc(orgId)}/ai`, input),
+    request<AiConfigPublic>("PUT", `/v1/orgs/${enc(orgId)}/ai`, input),
 
   getDeviceConfig: (deviceId) => get<DeviceConfigSummary>(`/v1/admin/devices/${enc(deviceId)}/config`),
 
@@ -107,6 +109,18 @@ export const httpApi: MajaaApi = {
     request<AiConfigPublic>("PUT", `/v1/admin/devices/${enc(deviceId)}/ai`, input),
 
   clearDeviceAiConfig: (deviceId) => request<void>("DELETE", `/v1/admin/devices/${enc(deviceId)}/ai`),
+
+  saveOrgDeviceCloudConfig: (orgId, deviceId, input: CloudConfigInput) =>
+    request<CloudConfigPublic>("PUT", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}/cloud`, input),
+
+  clearOrgDeviceCloudConfig: (orgId, deviceId) =>
+    request<void>("DELETE", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}/cloud`),
+
+  saveOrgDeviceAiConfig: (orgId, deviceId, input: AiConfigInput) =>
+    request<AiConfigPublic>("PUT", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}/ai`, input),
+
+  clearOrgDeviceAiConfig: (orgId, deviceId) =>
+    request<void>("DELETE", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}/ai`),
 
   generateDeviceManualSyncKey: (deviceId) =>
     request<import("./types").ManualSyncKeyIssue>("POST", `/v1/admin/devices/${enc(deviceId)}/manual-sync-key`),
@@ -154,6 +168,23 @@ export const httpApi: MajaaApi = {
   },
 
   getAdminOverview: () => get<AdminOverviewMetrics>("/v1/admin/overview"),
+
+  fetchMe: () => get<import("./types").MeProfile>("/v1/me"),
+
+  searchPlatformUsers: (q: string) =>
+    get<{ users: import("./types").PlatformUserSearchHit[] }>(
+      `/v1/admin/platform-users/search?q=${enc(q.trim())}`,
+    ),
+
+  listSuperadmins: () =>
+    get<{ granted: import("./types").SuperadminGrant[]; bootstrap: import("./types").BootstrapSuperadmin[] }>(
+      "/v1/admin/superadmins",
+    ),
+
+  grantSuperadmin: (input: { email: string; firebaseUid?: string | null }) =>
+    request<import("./types").SuperadminGrant>("POST", "/v1/admin/superadmins", input),
+
+  revokeSuperadmin: (grantId: string) => request<void>("DELETE", `/v1/admin/superadmins/${enc(grantId)}`),
 
   exportSubscriberData: (orgId) => get<ExportBundle>(`/v1/orgs/${enc(orgId)}/export`),
 };

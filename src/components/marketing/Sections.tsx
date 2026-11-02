@@ -1,18 +1,43 @@
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from "framer-motion";
 import { Check, ChevronDown, Plug, SlidersHorizontal, Camera } from "lucide-react";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { faqs, pricing } from "@/data/marketing";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import { EASE, fadeUp, SectionHeading, SectionReveal, stagger, Logo } from "./primitives";
 import { scrollToId } from "./Navbar";
-import { FeatureBentoGrid } from "./FeatureBento";
+import { FeatureBentoMobileSimple } from "./FeatureBentoMobile";
+import { HowItWorksMobile } from "./HowItWorksMobile";
+
+const FeatureBentoGrid = lazy(() =>
+  import("./FeatureBento").then((m) => ({ default: m.FeatureBentoGrid })),
+);
+
 /* ---------- Features ---------- */
 export function FeatureSection() {
-  return <FeatureBentoGrid />;
+  const isDesktop = useIsDesktop();
+  if (!isDesktop) return <FeatureBentoMobileSimple />;
+  return (
+    <Suspense fallback={<FeatureBentoMobileSimple />}>
+      <FeatureBentoGrid />
+    </Suspense>
+  );
 }
 
+const HowItWorksAnimated = lazy(() =>
+  import("./PlatformShowcase").then((m) => ({ default: m.HowItWorks })),
+);
+
 /* ---------- How it works ---------- */
-export { HowItWorks } from "./PlatformShowcase";
+export function HowItWorks() {
+  const isDesktop = useIsDesktop();
+  if (!isDesktop) return <HowItWorksMobile />;
+  return (
+    <Suspense fallback={<HowItWorksMobile />}>
+      <HowItWorksAnimated />
+    </Suspense>
+  );
+}
 
 // /* ---------- How it works ---------- */
 // const steps = [

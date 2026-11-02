@@ -85,7 +85,7 @@ export function HowItWorks() {
   return (
     <section className="relative overflow-hidden py-24 lg:py-28">
       <div className="pointer-events-none absolute inset-x-0 top-24 h-[520px] bg-gradient-to-b from-primary/12 to-transparent" />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[130px]" />
+      <div className="marketing-glow-orb pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[130px]" />
 
       <div className="relative mx-auto mt-10 max-w-7xl px-4 sm:px-6">
         <div id="how-it-works">

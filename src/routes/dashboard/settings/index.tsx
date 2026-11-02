@@ -1,11 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Sparkles, Trash2 } from "lucide-react";
+import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useAuth } from "@/contexts/auth-context";
 import { useOrganizationId } from "@/hooks/use-org-id";
 import { api } from "@/lib/api/client";
+import type { AiConfigInput, CloudConfigInput } from "@/lib/api/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +29,7 @@ export const Route = createFileRoute("/dashboard/settings/")({
 
 function SettingsPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { user, logout } = useAuth();
   const orgId = useOrganizationId();
 
@@ -34,6 +37,38 @@ function SettingsPage() {
     queryKey: ["organization", orgId],
     queryFn: () => api.getOrganization(orgId),
     enabled: !!orgId,
+  });
+
+  const { data: cloud } = useQuery({
+    queryKey: ["cloud", orgId],
+    queryFn: () => api.getCloudConfig(orgId),
+    enabled: !!orgId,
+  });
+
+  const { data: ai } = useQuery({
+    queryKey: ["ai-config", orgId],
+    queryFn: () => api.getAiConfig(orgId),
+    enabled: !!orgId,
+  });
+
+  const onConfigError = (err: { message?: string }) => toast.error(err.message ?? "Save failed");
+
+  const saveCloud = useMutation({
+    mutationFn: (values: CloudConfigInput) => api.saveCloudConfig(orgId, values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["cloud", orgId] });
+      toast.success("R2 saved for your organization. Linked booths use these keys on their next check-in.");
+    },
+    onError: onConfigError,
+  });
+
+  const saveAi = useMutation({
+    mutationFn: (values: AiConfigInput) => api.saveAiConfig(orgId, values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ai-config", orgId] });
+      toast.success("AI config saved for your organization. Linked booths use it on their next check-in.");
+    },
+    onError: onConfigError,
   });
 
   const exportMutation = useMutation({
@@ -68,16 +103,34 @@ function SettingsPage() {
           <dl className="mt-4 space-y-2 text-sm">
             <Row label="Name" value={org?.name ?? "—"} />
             <Row label="Contact" value={org?.contactEmail ?? "—"} />
-            <Row label="Plan" value={org?.plan ?? "—"} />
             <Row label="Machine allowance" value={org ? String(org.machineAllowance) : "—"} />
             <Row label="Status" value={org?.subscriptionStatus ?? "—"} />
           </dl>
         </section>
 
         <section className="glass rounded-2xl p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold">Organization cloud & AI (defaults)</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            Every booth linked to {org?.name ?? "your organization"} uses these credentials automatically. Majaa support
+            sees the same configuration in the admin dashboard. To use different keys on one booth, open that machine and
+            set an override there.
+          </p>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-3 text-sm font-medium">R2 bucket (guest galleries)</h3>
+              <CloudConfigForm current={cloud} saving={saveCloud.isPending} onSave={(v) => saveCloud.mutateAsync(v)} />
+            </div>
+            <div>
+              <h3 className="mb-3 text-sm font-medium">Workers AI</h3>
+              <AiConfigForm current={ai} saving={saveAi.isPending} onSave={(v) => saveAi.mutateAsync(v)} />
+            </div>
+          </div>
+        </section>
+
+        <section className="glass rounded-2xl p-5 lg:col-span-2">
           <h2 className="text-sm font-semibold">Data & account</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Export includes organization profile, authorized devices, orders, and cloud configuration status (never secrets).
+            Export includes organization profile, authorized devices, and cloud configuration status (never secrets).
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {user?.authProvider === "firebase" && (

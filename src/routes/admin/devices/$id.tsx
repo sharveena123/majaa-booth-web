@@ -6,7 +6,8 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
 import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
-import { api, boothMetricsRefetchMs } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
+import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
 import type { AiConfigInput, CloudConfigInput, ConfigSource, DevicePatch, ManualSyncKeyIssue } from "@/lib/api/types";
 import {
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/admin/devices/$id")({
 });
 
 function AdminDeviceDetailPage() {
+  const refetchInterval = useBoothMetricsRefetch();
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -43,7 +45,7 @@ function AdminDeviceDetailPage() {
   const { data: device, isLoading } = useQuery({
     queryKey: ["device", id],
     queryFn: () => api.getDevice(id),
-    refetchInterval: boothMetricsRefetchMs,
+    refetchInterval,
   });
 
   const { data: config } = useQuery({

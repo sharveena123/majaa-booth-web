@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarPlus, MonitorSmartphone, Sparkles } from "lucide-react";
+import { MonitorSmartphone, Settings, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function DashboardEmptyState({ userName }: { userName?: string }) {
@@ -12,14 +12,14 @@ export function DashboardEmptyState({ userName }: { userName?: string }) {
         {userName ? `Welcome, ${userName.split(" ")[0]}` : "Welcome to Majaa"}
       </h2>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Your workspace is ready. Create your first event booking to track clients, deposits, and revenue — then link
-        booths when hardware is installed.
+        Your workspace is ready. Add your cloud and AI keys under Settings, then open each machine to customize credentials
+        per booth if needed.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Button asChild className="glow-btn">
-          <Link to="/dashboard/orders" search={{ create: true }}>
-            <CalendarPlus className="mr-2 h-4 w-4" />
-            Create your first order
+          <Link to="/dashboard/settings">
+            <Settings className="mr-2 h-4 w-4" />
+            Organization settings
           </Link>
         </Button>
         <Button asChild variant="outline">
