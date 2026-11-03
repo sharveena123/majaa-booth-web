@@ -1,11 +1,22 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
+import { useLiteMotion } from "./use-landing-motion";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** Offset for in-page nav jumps (fixed header + safe area). Use on `id` section targets. */
+export const landingAnchorClass =
+  "scroll-mt-[calc(env(safe-area-inset-top,0px)+6.25rem)]";
 
 export const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
   show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
+};
+
+/** Lighter entrance for phones — opacity + translate only, no blur filters. */
+export const fadeUpMobile: Variants = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
 };
 
 export const stagger = (s = 0.08, d = 0): Variants => ({
@@ -13,8 +24,27 @@ export const stagger = (s = 0.08, d = 0): Variants => ({
   show: { transition: { staggerChildren: s, delayChildren: d } },
 });
 
+export const staggerMobile = (s = 0.07, d = 0.05): Variants => ({
+  hidden: {},
+  show: { transition: { staggerChildren: s, delayChildren: d } },
+});
+
 export function SectionReveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion();
+  const lite = useLiteMotion();
+  if (lite) {
+    return (
+      <motion.div
+        className={className}
+        initial={reduce ? false : { opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-48px" }}
+        transition={{ duration: 0.55, ease: EASE, delay }}
+      >
+        {children}
+      </motion.div>
+    );
+  }
   return (
     <motion.div
       className={className}
@@ -38,15 +68,20 @@ export function SectionHeading({ eyebrow, title, sub }: { eyebrow: string; title
   );
 }
 
-export function Logo({ className = "" }: { className?: string }) {
+export const MAJAA_LOGO_SRC = "/majaa-logo.png";
+
+export function Logo({ className = "", showWordmark = true }: { className?: string; showWordmark?: boolean }) {
   return (
-    <span className={`flex items-center gap-2.5 ${className}`}>
-      <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-primary shadow-glow">
-        <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 19V6l8 8 8-8v13" />
-        </svg>
-      </span>
-      <span className="text-lg font-bold tracking-tight">Majaa</span>
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <img
+        src={MAJAA_LOGO_SRC}
+        alt=""
+        width={80}
+        height={80}
+        decoding="async"
+        className="h-14 w-14 shrink-0 object-contain"
+      />
+      {showWordmark ? <span className="text-2xl font-bold tracking-tight">Majaa</span> : null}
     </span>
   );
 }

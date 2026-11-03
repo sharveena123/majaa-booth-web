@@ -1,25 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { navLinks } from "@/data/marketing";
 import { Logo } from "./primitives";
-
-/** Space between bottom of fixed header and section eyebrow after nav jump */
-const LANDING_HEADER_GAP_PX = 24;
-
-function landingHeaderScrollOffset() {
-  const header = document.querySelector("header.fixed");
-  if (!header) return 88;
-  return header.getBoundingClientRect().bottom + LANDING_HEADER_GAP_PX;
-}
 
 export function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  const offset = landingHeaderScrollOffset();
-  const top = el.getBoundingClientRect().top + window.scrollY - offset;
-  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 export function scrollToTop() {
@@ -30,6 +19,16 @@ export function Navbar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const pendingScroll = useRef<string | null>(null);
+
+  const goToSection = (id: string) => {
+    if (open) {
+      pendingScroll.current = id;
+      setOpen(false);
+      return;
+    }
+    scrollToId(id);
+  };
 
   const onLogoClick = (e: MouseEvent) => {
     setOpen(false);
@@ -49,7 +48,9 @@ export function Navbar() {
     <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
       <nav
         className={`mx-auto flex max-w-7xl items-center justify-between rounded-full border px-5 py-3 transition-all duration-500 ${
-          scrolled || open ? "border-border bg-background/70 shadow-glow backdrop-blur-xl" : "border-transparent bg-transparent"
+          scrolled || open
+            ? "border-border bg-background/90 shadow-glow md:bg-background/70 md:backdrop-blur-xl"
+            : "border-transparent bg-transparent"
         }`}
       >
         <Link to="/" aria-label="Majaa home" onClick={onLogoClick}>
@@ -70,14 +71,21 @@ export function Navbar() {
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </nav>
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (pendingScroll.current) {
+            scrollToId(pendingScroll.current);
+            pendingScroll.current = null;
+          }
+        }}
+      >
         {open && (
           <motion.div
             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
             className="glass mx-auto mt-2 max-w-7xl bg-background/90 p-5 md:hidden"
           >
             {navLinks.map((l) => (
-              <button key={l.id} onClick={() => { setOpen(false); setTimeout(() => scrollToId(l.id), 50); }} className="block w-full py-3 text-left text-base">
+              <button key={l.id} onClick={() => goToSection(l.id)} className="block w-full py-3 text-left text-base">
                 {l.label}
               </button>
             ))}

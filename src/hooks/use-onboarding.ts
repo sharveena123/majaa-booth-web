@@ -15,14 +15,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: "welcome",
     title: "Welcome to Majaa",
-    body: "This is your business hub for photo booths — machines, bookings, revenue, and cloud galleries in one place. Your workspace starts empty so you only see your own data.",
+    body: "This is your business hub for photo booths — machines, cloud galleries, and AI in one place. Your workspace starts empty so you only see your own data.",
   },
   {
     id: "overview",
     target: "nav-overview",
     placement: "right",
     title: "Overview",
-    body: "Your home base — summary metrics and recent activity appear here as you add orders and link booths.",
+    body: "Your home base — summary metrics and machine activity appear here as you link booths.",
   },
   {
     id: "machines",
@@ -30,20 +30,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     placement: "right",
     title: "Machines",
     body: "Open this when you need to see paired booths, connectivity, and device status.",
-  },
-  {
-    id: "orders",
-    target: "nav-orders",
-    placement: "right",
-    title: "Orders & events",
-    body: "Create and manage client bookings here — deposits, balances, and event status.",
-  },
-  {
-    id: "revenue",
-    target: "nav-revenue",
-    placement: "right",
-    title: "Revenue",
-    body: "Charts and totals by event date — useful once you have bookings with pricing.",
   },
   {
     id: "settings",
@@ -59,8 +45,6 @@ export function tourTargetForNavPath(to: string): string | undefined {
   const map: Record<string, string> = {
     "/dashboard": "nav-overview",
     "/dashboard/machines": "nav-machines",
-    "/dashboard/orders": "nav-orders",
-    "/dashboard/revenue": "nav-revenue",
     "/dashboard/settings": "nav-settings",
   };
   return map[to];
@@ -81,6 +65,9 @@ export function markOnboardingComplete(userId: string) {
 
 export function resetOnboarding(userId: string) {
   localStorage.removeItem(storageKey(userId));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("majaa-onboarding-reset", { detail: { userId } }));
+  }
 }
 
 export function useOnboarding(userId: string | undefined) {
@@ -94,6 +81,18 @@ export function useOnboarding(userId: string | undefined) {
     }
     setOpen(!isOnboardingComplete(userId));
     setStepIndex(0);
+  }, [userId]);
+
+  useEffect(() => {
+    const onReset = (e: Event) => {
+      const id = (e as CustomEvent<{ userId: string }>).detail?.userId;
+      if (id && id === userId) {
+        setStepIndex(0);
+        setOpen(true);
+      }
+    };
+    window.addEventListener("majaa-onboarding-reset", onReset);
+    return () => window.removeEventListener("majaa-onboarding-reset", onReset);
   }, [userId]);
 
   const steps = ONBOARDING_STEPS;

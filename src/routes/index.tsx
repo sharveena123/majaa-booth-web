@@ -7,9 +7,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Majaa — Premium Photo Booth Software & Business Platform" },
-      { name: "description", content: "Photo booth software, AI experiences, instant cloud galleries, and business management in one seamless platform." },
+      { name: "description", content: "Photo booth software, AI experiences, instant cloud galleries, and fleet management in one seamless platform." },
       { property: "og:title", content: "Majaa — Your Photo Booth Business. Elevated." },
-      { property: "og:description", content: "Photo booth software, AI experiences, cloud galleries, and business management in one platform." },
+      { property: "og:description", content: "Photo booth software, AI experiences, cloud galleries, and fleet management in one platform." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

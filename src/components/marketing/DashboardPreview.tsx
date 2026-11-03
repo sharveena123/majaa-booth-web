@@ -1,23 +1,21 @@
 import { motion } from "framer-motion";
+import { useLiteMotion } from "./use-landing-motion";
 import {
-  LayoutDashboard, MonitorSmartphone, ShoppingBag, Wallet, Settings, Search, Bell,
-  Monitor, CalendarDays, Sparkles, Lock,
+  LayoutDashboard, MonitorSmartphone, Settings, Search, Bell,
+  Monitor, Sparkles, Lock, QrCode,
 } from "lucide-react";
 import { EASE } from "./primitives";
 
 const nav = [
   { icon: LayoutDashboard, label: "Overview", active: true },
   { icon: MonitorSmartphone, label: "Machines" },
-  { icon: ShoppingBag, label: "Orders" },
-  { icon: Wallet, label: "Revenue" },
   { icon: Settings, label: "Settings" },
 ];
 
 const stats = [
   { icon: Monitor, label: "Active Machines", value: "8", delta: "+2 this month" },
-  { icon: CalendarDays, label: "Upcoming Events", value: "12", delta: "Next: Sat" },
-  { icon: Wallet, label: "Bookings Revenue", value: "RM12,480", delta: "+18.4%" },
   { icon: Sparkles, label: "AI Photos", value: "1,284", delta: "+342 wk" },
+  { icon: QrCode, label: "Cloud Galleries", value: "24", delta: "248 photos live" },
 ];
 
 const machines = [
@@ -27,17 +25,17 @@ const machines = [
   { name: "360 Spin", on: false },
 ];
 
-const orders = [
-  { name: "Aisyah & Daniel Wedding", type: "Wedding", amt: "RM2,400", st: "Confirmed" },
-  { name: "Petronas Annual Dinner", type: "Corporate", amt: "RM3,850", st: "Deposit" },
-  { name: "Lim & Mei Ling Wedding", type: "Wedding", amt: "RM1,980", st: "Confirmed" },
-];
-
 const PATH = "M0,92 C30,84 50,60 80,64 C110,68 130,40 160,46 C190,52 210,78 240,70 C270,62 290,28 320,30 C350,32 370,52 400,38 C420,30 440,14 460,10";
 
-export function DashboardPreview() {
+export function DashboardPreview({
+  lite: liteProp,
+  className = "",
+}: { lite?: boolean; className?: string } = {}) {
+  const liteMotion = useLiteMotion();
+  const lite = liteProp ?? liteMotion;
+
   return (
-    <div className="glass overflow-hidden !rounded-2xl bg-deep/80 text-[11px]">
+    <div className={`glass overflow-x-hidden !rounded-2xl bg-deep/80 text-[11px] ${className}`.trim()}>
       {/* window chrome */}
       <div className="flex items-center gap-1.5 border-b border-border px-4 py-2.5">
         <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
@@ -66,7 +64,7 @@ export function DashboardPreview() {
           {/* top bar */}
           <div className="flex items-center gap-3">
             <div className="flex flex-1 items-center gap-2 rounded-full border border-border bg-background/50 px-3 py-1.5 text-muted-foreground">
-              <Search className="h-3.5 w-3.5" /> Search machines, orders…
+              <Search className="h-3.5 w-3.5" /> Search machines…
             </div>
             <div className="relative grid h-7 w-7 place-items-center rounded-full border border-border">
               <Bell className="h-3.5 w-3.5" />
@@ -76,23 +74,30 @@ export function DashboardPreview() {
           </div>
 
           <p className="mt-4 text-sm font-semibold">Welcome back, Sharveena</p>
-          <p className="text-muted-foreground">Here's your booth business today.</p>
+          <p className="text-muted-foreground">Here's how your fleet is doing today.</p>
 
           {/* stats */}
-          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {stats.map(({ icon: I, label, value, delta }, i) => (
-              <motion.div
-                key={label}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.9 + i * 0.08, duration: 0.6, ease: EASE }}
-                className="rounded-xl border border-border bg-background/50 p-2.5"
-              >
+          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
+            {stats.map(({ icon: I, label, value, delta }, i) => {
+              const card = (
+                <div key={label} className="rounded-xl border border-border bg-background/50 p-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground"><I className="h-3 w-3 text-primary-glow" />{label}</div>
                 <p className="mt-1.5 text-base font-bold">{value}</p>
                 <p className="text-primary-glow">{delta}</p>
-              </motion.div>
-            ))}
+                </div>
+              );
+              if (lite) return card;
+              return (
+                <motion.div
+                  key={label}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.9 + i * 0.08, duration: 0.6, ease: EASE }}
+                >
+                  {card}
+                </motion.div>
+              );
+            })}
           </div>
 
           <div className="mt-2 grid gap-2 lg:grid-cols-3">
@@ -100,8 +105,8 @@ export function DashboardPreview() {
             <div className="rounded-xl border border-border bg-background/50 p-3 lg:col-span-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-muted-foreground">Revenue · last 30 days</p>
-                  <p className="text-sm font-bold">RM12,480 <span className="text-[10px] font-medium text-primary-glow">↑ 18.4%</span></p>
+                  <p className="text-muted-foreground">AI generations · last 30 days</p>
+                  <p className="text-sm font-bold">1,284 <span className="text-[10px] font-medium text-primary-glow">↑ 26%</span></p>
                 </div>
                 <span className="rounded-full border border-border px-2 py-0.5 text-primary-glow">Monthly</span>
               </div>
@@ -117,10 +122,20 @@ export function DashboardPreview() {
                   </linearGradient>
                 </defs>
                 {[25, 55, 85].map((y) => <line key={y} x1="0" x2="460" y1={y} y2={y} stroke="var(--border)" />)}
-                <motion.path d={`${PATH} L460,110 L0,110 Z`} fill="url(#dpFill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }} />
-                <motion.path d={PATH} fill="none" stroke="url(#dpLine)" strokeWidth="2.5" strokeLinecap="round"
-                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1.1, duration: 1.8, ease: EASE }} />
-                <motion.circle cx="320" cy="30" r="4" fill="var(--highlight)" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2.6 }} />
+                {lite ? (
+                  <>
+                    <path d={`${PATH} L460,110 L0,110 Z`} fill="url(#dpFill)" opacity={0.9} />
+                    <path d={PATH} fill="none" stroke="url(#dpLine)" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle cx="320" cy="30" r="4" fill="var(--highlight)" />
+                  </>
+                ) : (
+                  <>
+                    <motion.path d={`${PATH} L460,110 L0,110 Z`} fill="url(#dpFill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }} />
+                    <motion.path d={PATH} fill="none" stroke="url(#dpLine)" strokeWidth="2.5" strokeLinecap="round"
+                      initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1.1, duration: 1.8, ease: EASE }} />
+                    <motion.circle cx="320" cy="30" r="4" fill="var(--highlight)" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2.6 }} />
+                  </>
+                )}
               </svg>
             </div>
             {/* machines */}
@@ -139,19 +154,6 @@ export function DashboardPreview() {
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* orders */}
-          <div className="mt-2 rounded-xl border border-border bg-background/50 p-3">
-            <p className="mb-1 text-muted-foreground">Recent orders</p>
-            {orders.map((o) => (
-              <div key={o.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-t border-border py-1.5 first:border-0 sm:grid-cols-[1fr_80px_70px_auto]">
-                <span className="truncate">{o.name}</span>
-                <span className="hidden text-muted-foreground sm:block">{o.type}</span>
-                <span className="font-semibold">{o.amt}</span>
-                <span className="rounded-full border border-border px-2 py-0.5 text-primary-glow">{o.st}</span>
-              </div>
-            ))}
           </div>
         </div>
       </div>

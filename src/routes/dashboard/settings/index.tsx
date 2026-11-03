@@ -133,7 +133,7 @@ function SettingsPage() {
             Export includes organization profile, authorized devices, and cloud configuration status (never secrets).
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            {user?.authProvider === "firebase" && (
+            {user && (
               <Button
                 variant="outline"
                 onClick={() => {

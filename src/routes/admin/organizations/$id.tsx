@@ -159,7 +159,7 @@ function OrganizationDetailPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This removes the organization, its orders, and org-level cloud/AI settings. Booths linked to this org
+                    This removes the organization and org-level cloud/AI settings. Booths linked to this org
                     become unassigned but keep working until you link them elsewhere. This cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>

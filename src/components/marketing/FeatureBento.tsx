@@ -1,8 +1,9 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useLandingMotion, useLiteMotion } from "./use-landing-motion";
 import type { ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 import { features } from "@/data/marketing";
-import { EASE, fadeUp, SectionHeading, stagger } from "./primitives";
+import { EASE, fadeUp, fadeUpMobile, landingAnchorClass, SectionHeading, stagger, staggerMobile } from "./primitives";
 
 type BentoTier = "stat" | "double" | "column";
 type BentoTone = "violet" | "plum" | "orchid" | "mauve" | "amethyst" | "fuchsia" | "midnight";
@@ -100,84 +101,115 @@ const bentoTone: Record<
 };
 
 export function FeatureBentoGrid() {
+  const { lite } = useLandingMotion();
+
+  const bentoShell =
+    "relative mt-8 overflow-hidden rounded-[1.75rem] border border-border/60 bg-[oklch(0.13_0.045_300/92%)] p-3 shadow-[var(--shadow-glass)] sm:mt-10 sm:p-5 md:bg-[oklch(0.13_0.045_300/75%)] md:backdrop-blur-xl lg:mt-12 lg:p-4";
+
+  const cardsGrid = (
+    <div className="relative grid grid-cols-1 gap-2.5 lg:h-[860px] lg:grid-cols-3 lg:grid-rows-[repeat(6,minmax(0,1fr))] lg:gap-2.5">
+      {features.map((f) => {
+        const cfg = cardConfig[f.title];
+        if (!cfg) return null;
+        const { placement, tier, tone, statBoost } = cfg;
+        const palette = bentoTone[tone];
+        const isStat = tier === "stat";
+        const isColumn = tier === "column";
+        const cardClass = `group relative flex flex-col rounded-2xl p-4 shadow-[inset_0_1px_0_oklch(1_0_0/6%)] sm:p-5 lg:h-full lg:min-h-0 ${palette.shell} ${placement} ${
+          isStat
+            ? statBoost
+              ? "min-h-[188px] lg:min-h-0"
+              : "min-h-[148px] lg:min-h-0"
+            : isColumn
+              ? "min-h-[260px] sm:min-h-[300px] lg:min-h-0"
+              : "min-h-[200px] sm:min-h-[240px] lg:min-h-0"
+        } ${isStat ? "overflow-visible lg:overflow-hidden" : "overflow-hidden"}`;
+
+        const body = (
+          <>
+            <div
+              className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${palette.hairline}`}
+              aria-hidden
+            />
+            <div
+              className={`pointer-events-none absolute -right-10 -top-10 hidden h-32 w-32 rounded-full blur-3xl sm:block ${palette.wash}`}
+            />
+            <BentoHeader feature={f} tier={tier} iconClass={palette.icon} allowTitleWrap={isStat} />
+            <div
+              className={
+                isStat && statBoost
+                  ? "relative mt-2.5 flex min-h-0 flex-1 flex-col"
+                  : isStat
+                    ? "relative mt-2.5 shrink-0"
+                    : "relative mt-3 flex min-h-0 flex-1 flex-col overflow-hidden"
+              }
+            >
+              <FeaturePreview title={f.title} insetClass={palette.inset} statBoost={statBoost} />
+            </div>
+            <p
+              className={`relative mt-2.5 shrink-0 text-sm leading-relaxed text-muted-foreground/90 sm:text-[15px] ${
+                isColumn ? "text-center" : ""
+              } ${isStat ? "mt-2 text-xs sm:text-sm" : ""} ${statBoost ? "pb-0.5" : ""}`}
+            >
+              {f.desc}
+            </p>
+          </>
+        );
+
+        if (lite) {
+          return (
+            <motion.article key={f.title} variants={fadeUpMobile} className={cardClass}>
+              {body}
+            </motion.article>
+          );
+        }
+
+        return (
+          <motion.article key={f.title} variants={fadeUp} className={cardClass}>
+            {body}
+          </motion.article>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <section className="relative py-24 lg:py-28">
+    <section id="features" className={`landing-section relative py-20 sm:py-24 lg:py-28 ${landingAnchorClass}`}>
       <div className="pointer-events-none absolute inset-x-0 top-24 h-[560px] bg-gradient-to-b from-primary/10 to-transparent" />
       <div className="relative mx-auto mt-10 max-w-7xl px-4 sm:px-6">
-        <div id="features">
-          <SectionHeading
-            eyebrow="Features"
-            title={
-              <>
-                Everything Your <span className="glow-text">Booth</span> Needs.
-              </>
-            }
-            sub="One canvas — booth app, AI, cloud, and dashboard previews looping live."
-          />
-        </div>
+        <SectionHeading
+          eyebrow="Features"
+          title={
+            <>
+              Everything Your <span className="glow-text">Booth</span> Needs.
+            </>
+          }
+          sub="One canvas — booth app, AI, cloud, and dashboard previews looping live."
+        />
 
-        <motion.div
-          variants={stagger(0.04)}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-60px" }}
-          className="relative mt-10 overflow-hidden rounded-[1.75rem] border border-border/60 bg-[oklch(0.13_0.045_300/75%)] p-3.5 shadow-[var(--shadow-glass)] backdrop-blur-xl sm:p-5 lg:mt-12 lg:p-4"
-        >
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/[0.06] via-transparent to-highlight/[0.04]" />
-          <div className="relative grid grid-cols-1 gap-2.5 lg:h-[860px] lg:grid-cols-3 lg:grid-rows-[repeat(6,minmax(0,1fr))] lg:gap-2.5">
-            {features.map((f) => {
-              const cfg = cardConfig[f.title];
-              if (!cfg) return null;
-              const { placement, tier, tone, statBoost } = cfg;
-              const palette = bentoTone[tone];
-              const isStat = tier === "stat";
-              const isColumn = tier === "column";
-
-              return (
-                <motion.article
-                  key={f.title}
-                  variants={fadeUp}
-                  className={`group relative flex flex-col rounded-2xl p-4 shadow-[inset_0_1px_0_oklch(1_0_0/6%)] sm:p-5 lg:h-full lg:min-h-0 ${palette.shell} ${placement} ${
-                    isStat
-                      ? statBoost
-                        ? "min-h-[188px] lg:min-h-0"
-                        : "min-h-[148px] lg:min-h-0"
-                      : isColumn
-                        ? "min-h-[320px] lg:min-h-0"
-                        : "min-h-[240px] lg:min-h-0"
-                  } ${isStat ? "overflow-visible lg:overflow-hidden" : "overflow-hidden"}`}
-                >
-                  <div
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${palette.hairline}`}
-                    aria-hidden
-                  />
-                  <div
-                    className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full blur-3xl ${palette.wash}`}
-                  />
-                  <BentoHeader feature={f} tier={tier} iconClass={palette.icon} allowTitleWrap={isStat} />
-                  <div
-                    className={
-                      isStat && statBoost
-                        ? "relative mt-2.5 flex min-h-0 flex-1 flex-col"
-                        : isStat
-                          ? "relative mt-2.5 shrink-0"
-                          : "relative mt-3 flex min-h-0 flex-1 flex-col overflow-hidden"
-                    }
-                  >
-                    <FeaturePreview title={f.title} insetClass={palette.inset} statBoost={statBoost} />
-                  </div>
-                  <p
-                    className={`relative mt-2.5 shrink-0 text-sm leading-relaxed text-muted-foreground/90 sm:text-[15px] ${
-                      isColumn ? "text-center" : ""
-                    } ${isStat ? "mt-2 text-xs sm:text-sm" : ""} ${statBoost ? "pb-0.5" : ""}`}
-                  >
-                    {f.desc}
-                  </p>
-                </motion.article>
-              );
-            })}
-          </div>
-        </motion.div>
+        {lite ? (
+          <motion.div
+            variants={staggerMobile(0.05, 0.08)}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-48px" }}
+            className={bentoShell}
+          >
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/[0.06] via-transparent to-highlight/[0.04]" />
+            {cardsGrid}
+          </motion.div>
+        ) : (
+          <motion.div
+            variants={stagger(0.04)}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-60px" }}
+            className={bentoShell}
+          >
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/[0.06] via-transparent to-highlight/[0.04]" />
+            {cardsGrid}
+          </motion.div>
+        )}
       </div>
     </section>
   );
@@ -297,7 +329,7 @@ function BoothGuestFigure({ className = "" }: { className?: string }) {
 }
 
 function PhotoBoothPreview({ insetClass }: { insetClass: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   return (
     <MiniApp label="Majaa Booth · Live view" className="h-full" insetClass={insetClass}>
       <div className="relative h-full min-h-[100px] overflow-hidden rounded-lg border border-primary/25 bg-gradient-to-br from-[#1E0B38] via-[#2E1065] to-[#120722] lg:min-h-0">
@@ -343,7 +375,7 @@ function PhotoBoothPreview({ insetClass }: { insetClass: string }) {
 }
 
 function LenticularPreview({ insetClass }: { insetClass: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   const frames = [
     { label: "Smile", gradient: "from-[#9333EA] via-[#C084FC] to-[#F0ABFC]", text: "text-[#FAE8FF]" },
     { label: "Wave", gradient: "from-[#6366F1] via-[#A855F7] to-[#F472B6]", text: "text-[#FCE7F3]" },
@@ -395,7 +427,7 @@ function LenticularPreview({ insetClass }: { insetClass: string }) {
 
 function AiPhotoboothPreview({ insetClass }: { insetClass: string }) {
   const styles = ["Studio", "Cyberpunk", "Garden", "Vintage"];
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -467,7 +499,7 @@ function AiPhotoboothPreview({ insetClass }: { insetClass: string }) {
 }
 
 function LayoutDesignerPreview({ insetClass }: { insetClass: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   return (
     <MiniApp label="Layout · Strip designer" className="h-full" insetClass={insetClass}>
       <div className="flex h-full min-h-[100px] flex-col items-center justify-center gap-3 sm:flex-row">
@@ -501,7 +533,7 @@ function LayoutDesignerPreview({ insetClass }: { insetClass: string }) {
 }
 
 function CloudQrPreview({ insetClass, tall }: { insetClass: string; tall?: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   return (
     <div
       className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 shadow-[inset_0_1px_0_oklch(1_0_0/5%)] ${tall ? "min-h-[5rem] flex-1 sm:min-h-[5.5rem] lg:min-h-0" : "h-[5rem] sm:h-[5.25rem]"} ${insetClass}`}
@@ -534,7 +566,7 @@ function CloudQrPreview({ insetClass, tall }: { insetClass: string; tall?: boole
 }
 
 function DeviceManagementPreview({ insetClass }: { insetClass: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   const rows = [
     { name: "Booth A · KLCC", on: true, accent: "from-[#9333EA]/25 to-[#C084FC]/10" },
     { name: "Mirror 01 · Bangsar", on: true, accent: "from-[#6366F1]/25 to-[#A855F7]/10" },
@@ -628,7 +660,7 @@ function DeviceManagementPreview({ insetClass }: { insetClass: string }) {
 }
 
 function PrintPreview({ insetClass, tall }: { insetClass: string; tall?: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useLiteMotion();
   return (
     <div
       className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 shadow-[inset_0_1px_0_oklch(1_0_0/5%)] ${tall ? "min-h-[5rem] flex-1 sm:min-h-[5.5rem] lg:min-h-0" : "h-[5rem] sm:h-[5.25rem]"} ${insetClass}`}

@@ -70,7 +70,7 @@ function SignupPage() {
   };
 
   return (
-    <AuthShell title="Create your Majaa account" subtitle="Start managing booths, bookings, and galleries in one place.">
+    <AuthShell title="Create your Majaa account" subtitle="Start managing booths, machines, and cloud galleries in one place.">
       {firebaseEnabled && (
         <div className="mb-6 space-y-3">
           <GoogleSignInButton onClick={onGoogle} loading={googleLoading} label="Sign up with Google" />

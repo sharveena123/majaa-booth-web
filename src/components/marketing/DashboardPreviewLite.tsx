@@ -1,30 +1,25 @@
 import {
   LayoutDashboard,
   MonitorSmartphone,
-  ShoppingBag,
-  Wallet,
   Settings,
   Search,
   Bell,
   Monitor,
-  CalendarDays,
   Sparkles,
   Lock,
+  QrCode,
 } from "lucide-react";
 
 const nav = [
   { icon: LayoutDashboard, label: "Overview", active: true },
   { icon: MonitorSmartphone, label: "Machines" },
-  { icon: ShoppingBag, label: "Orders" },
-  { icon: Wallet, label: "Revenue" },
   { icon: Settings, label: "Settings" },
 ];
 
 const stats = [
   { icon: Monitor, label: "Active Machines", value: "8", delta: "+2 this month" },
-  { icon: CalendarDays, label: "Upcoming Events", value: "12", delta: "Next: Sat" },
-  { icon: Wallet, label: "Bookings Revenue", value: "RM12,480", delta: "+18.4%" },
   { icon: Sparkles, label: "AI Photos", value: "1,284", delta: "+342 wk" },
+  { icon: QrCode, label: "Cloud Galleries", value: "24", delta: "248 photos live" },
 ];
 
 const machines = [
@@ -55,7 +50,7 @@ export function DashboardPreviewLite() {
           <div className="grid h-7 w-7 place-items-center rounded-full bg-gradient-primary text-[10px] font-bold">S</div>
         </div>
         <p className="mt-4 text-sm font-semibold">Welcome back, Sharveena</p>
-        <p className="text-muted-foreground">Here's your booth business today.</p>
+        <p className="text-muted-foreground">Here's how your fleet is doing today.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {stats.map(({ icon: I, label, value, delta }) => (
             <div key={label} className="rounded-xl border border-border bg-background/50 p-2.5">

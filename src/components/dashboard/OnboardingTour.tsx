@@ -17,20 +17,82 @@ import { cn } from "@/lib/utils";
 
 type Rect = { top: number; left: number; width: number; height: number };
 
-function findVisibleTourTarget(targetId: string): HTMLElement | null {
-  const nodes = document.querySelectorAll<HTMLElement>(`[data-tour="${targetId}"]`);
-  for (const el of nodes) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && el.offsetParent !== null) return el;
-  }
-  return nodes[0] ?? null;
+function hasMeasurableBox(el: HTMLElement): boolean {
+  const style = getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
 }
 
-function measureTarget(targetId: string): Rect | null {
-  const el = findVisibleTourTarget(targetId);
-  if (!el) return null;
-  el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+function isTourTargetVisible(el: HTMLElement): boolean {
+  if (!hasMeasurableBox(el)) return false;
   const r = el.getBoundingClientRect();
+  return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+}
+
+function isInOpenNavSheet(el: HTMLElement): boolean {
+  return !!el.closest('[data-dashboard-nav-sheet][data-state="open"]');
+}
+
+function isNavTourTarget(targetId: string): boolean {
+  return targetId.startsWith("nav-") && targetId !== "nav-menu-mobile";
+}
+
+/** Nav link must sit in the open mobile sheet and be mostly on-screen (not slid off-left). */
+function isMobileNavTargetUsable(el: HTMLElement): boolean {
+  if (!isInOpenNavSheet(el) || !hasMeasurableBox(el)) return false;
+  const r = el.getBoundingClientRect();
+  return r.left >= -2 && r.right <= window.innerWidth + 2 && r.width >= 24;
+}
+
+function findVisibleTourTarget(targetId: string, preferMobileSheet: boolean): HTMLElement | null {
+  const navTarget = isNavTourTarget(targetId);
+
+  if (preferMobileSheet && navTarget) {
+    const openSheet = document.querySelector<HTMLElement>('[data-dashboard-nav-sheet][data-state="open"]');
+    if (!openSheet) return null;
+    const inSheet =
+      openSheet.querySelector<HTMLElement>(`#${CSS.escape(targetId)}`) ??
+      openSheet.querySelector<HTMLElement>(`[data-tour="${targetId}"]`);
+    if (inSheet && isMobileNavTargetUsable(inSheet)) return inSheet;
+    return null;
+  }
+
+  const byId = document.getElementById(targetId);
+  if (byId instanceof HTMLElement && hasMeasurableBox(byId) && isTourTargetVisible(byId)) {
+    return byId;
+  }
+
+  const nodes = document.querySelectorAll<HTMLElement>(`[data-tour="${targetId}"]`);
+  const measurable = [...nodes].filter(hasMeasurableBox);
+
+  const inOpenSheet = measurable.filter(isInOpenNavSheet);
+  if (inOpenSheet.length) return inOpenSheet[0];
+
+  const desktopAside = document.querySelector<HTMLElement>("aside[data-dashboard-sidebar]");
+  if (desktopAside && getComputedStyle(desktopAside).display !== "none") {
+    const inAside = measurable.find((el) => desktopAside.contains(el));
+    if (inAside) return inAside;
+  }
+
+  for (const el of measurable) {
+    if (isTourTargetVisible(el)) return el;
+  }
+  return measurable[0] ?? null;
+}
+
+function measureTarget(targetId: string, preferMobileSheet: boolean): Rect | null {
+  const el = findVisibleTourTarget(targetId, preferMobileSheet);
+  if (!el) return null;
+  if (isNavTourTarget(targetId)) {
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  } else {
+    el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  const r = el.getBoundingClientRect();
+  if (preferMobileSheet && isNavTourTarget(targetId) && !isMobileNavTargetUsable(el)) {
+    return null;
+  }
   const pad = 6;
   return {
     top: r.top - pad,
@@ -52,9 +114,11 @@ function TourTooltip({
   onDismiss,
   isLast,
   canBack,
+  mobile,
 }: {
   rect: Rect;
   placement: "right" | "bottom";
+  mobile?: boolean;
   stepIndex: number;
   totalSteps: number;
   title: string;
@@ -99,9 +163,17 @@ function TourTooltip({
     setArrow(arrowSide);
   }, [rect, placement]);
 
-  return (
+  const card = mobile ? (
     <div
-      className="fixed z-[110] w-[min(320px,calc(100vw-24px))] rounded-2xl border border-primary/30 bg-deep p-4 shadow-glow-lg"
+      className="pointer-events-auto fixed inset-x-0 bottom-0 z-[210] border-t border-primary/30 bg-deep p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-glow-lg"
+      role="dialog"
+      aria-labelledby="tour-title"
+    >
+      {cardInner(false)}
+    </div>
+  ) : (
+    <div
+      className="pointer-events-auto fixed z-[210] w-[min(320px,calc(100vw-24px))] rounded-2xl border border-primary/30 bg-deep p-4 shadow-glow-lg"
       style={{ top: pos.top, left: pos.left }}
       role="dialog"
       aria-labelledby="tour-title"
@@ -118,7 +190,13 @@ function TourTooltip({
           aria-hidden
         />
       )}
+      {cardInner(true)}
+    </div>
+  );
 
+  function cardInner(showHint: boolean) {
+    return (
+      <>
       <div className="mb-1 flex items-center gap-2 text-primary-glow">
         <Sparkles className="h-4 w-4" />
         <span className="text-xs font-semibold uppercase tracking-wider">
@@ -129,7 +207,14 @@ function TourTooltip({
         {title}
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-      <p className="mt-2 text-xs text-primary-glow/90">Use this item in the sidebar when you are ready.</p>
+      {showHint && (
+        <p className="mt-2 text-xs text-primary-glow/90">
+          {mobile ? "Tap this in the menu when you are ready." : "Use this item in the sidebar when you are ready."}
+        </p>
+      )}
+      {!showHint && mobile && (
+        <p className="mt-2 text-xs text-primary-glow/90">Highlighted in the menu above — tap Next when ready.</p>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
@@ -146,8 +231,11 @@ function TourTooltip({
           </Button>
         </div>
       </div>
-    </div>
-  );
+      </>
+    );
+  }
+
+  return card;
 }
 
 function AnchoredTourStep({
@@ -162,9 +250,11 @@ function AnchoredTourStep({
   onDismiss,
   isLast,
   canBack,
+  mobile,
 }: {
   targetId: string;
   placement: "right" | "bottom";
+  mobile?: boolean;
   stepIndex: number;
   totalSteps: number;
   title: string;
@@ -178,28 +268,44 @@ function AnchoredTourStep({
   const [rect, setRect] = useState<Rect | null>(null);
 
   const update = useCallback(() => {
-    setRect(measureTarget(targetId));
-  }, [targetId]);
+    const measured = measureTarget(targetId, !!mobile);
+    if (measured) setRect(measured);
+  }, [mobile, targetId]);
 
   useLayoutEffect(() => {
-    if (targetId.startsWith("nav-") && targetId !== "nav-menu-mobile" && window.innerWidth < 1024) {
+    setRect(null);
+    const needsNavSheet =
+      mobile && targetId.startsWith("nav-") && targetId !== "nav-menu-mobile";
+    if (needsNavSheet) {
       window.dispatchEvent(new Event("majaa-tour-open-nav"));
     }
     update();
-    const t = window.setTimeout(update, 450);
+    const delays = needsNavSheet ? [50, 120, 220, 380, 560, 780, 1000, 1300] : [80, 200];
+    const timers = delays.map((ms) => window.setTimeout(update, ms));
+    const onNavReady = () => update();
+    window.addEventListener("majaa-tour-nav-ready", onNavReady);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     return () => {
-      window.clearTimeout(t);
+      timers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener("majaa-tour-nav-ready", onNavReady);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [update]);
+  }, [mobile, targetId, update]);
 
   if (!rect) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4">
-        <p className="rounded-xl bg-deep px-4 py-3 text-sm text-muted-foreground">Loading tour…</p>
+      <div className="pointer-events-auto fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-black/65 p-4">
+        <p className="text-sm text-muted-foreground">Finding this step…</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
+            Skip tour
+          </Button>
+          <Button type="button" size="sm" onClick={onNext}>
+            Continue
+          </Button>
+        </div>
       </div>,
       document.body,
     );
@@ -207,11 +313,22 @@ function AnchoredTourStep({
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[100] bg-black/50" aria-hidden onClick={onDismiss} />
       <div
         className={cn(
-          "pointer-events-none fixed z-[105] rounded-xl ring-2 ring-primary-glow",
-          "shadow-[0_0_0_9999px_rgba(0,0,0,0.55)] transition-[top,left,width,height] duration-300",
+          "fixed inset-0 z-[200] bg-black/50",
+          mobile && isNavTourTarget(targetId) && "max-lg:left-[min(18rem,75vw)]",
+        )}
+        aria-hidden
+        onClick={onDismiss}
+      />
+      <div
+        className={cn(
+          "pointer-events-none fixed rounded-xl ring-2 ring-primary-glow transition-[top,left,width,height] duration-300",
+          mobile ? "z-[215]" : "z-[205]",
+          /* Mobile menu steps: dim only the main pane (see backdrop left offset). A full-screen box-shadow here grays out sibling nav links and looks “disabled”. */
+          mobile && isNavTourTarget(targetId)
+            ? "bg-primary/15"
+            : "shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]",
         )}
         style={{
           top: rect.top,
@@ -232,6 +349,7 @@ function AnchoredTourStep({
         onDismiss={onDismiss}
         isLast={isLast}
         canBack={canBack}
+        mobile={mobile}
       />
     </>,
     document.body,
@@ -254,6 +372,16 @@ export function OnboardingTour({ userId }: { userId: string | undefined }) {
     }
   }, [open, isWelcome, step.target, navigate]);
 
+  useEffect(() => {
+    if (!open) {
+      window.dispatchEvent(new Event("majaa-tour-end"));
+      return;
+    }
+    if (!isWelcome) {
+      window.dispatchEvent(new Event("majaa-tour-interactive"));
+    }
+  }, [open, isWelcome]);
+
   if (!open) return null;
 
   if (isWelcome) {
@@ -275,14 +403,18 @@ export function OnboardingTour({ userId }: { userId: string | undefined }) {
             <DialogTitle>{step.title}</DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">{step.body}</DialogDescription>
           </DialogHeader>
-          <p className="text-xs text-muted-foreground">Next, we will walk through the sidebar — where to click for each area.</p>
+          <p className="text-xs text-muted-foreground">
+            {isMobile
+              ? "Next, we will walk through the menu — where to tap for each area."
+              : "Next, we will walk through the sidebar — where to click for each area."}
+          </p>
           <DialogFooter className="flex-row gap-2 sm:justify-between">
             <Button type="button" variant="ghost" size="sm" onClick={dismiss}>
               Skip tour
             </Button>
-            <Button type="button" size="sm" onClick={isMobile ? dismiss : next}>
-              {isMobile ? "Got it" : "Show me around"}
-              {!isMobile && <ChevronRight className="h-4 w-4" />}
+            <Button type="button" size="sm" onClick={next}>
+              Show me around
+              <ChevronRight className="h-4 w-4" />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -292,12 +424,10 @@ export function OnboardingTour({ userId }: { userId: string | undefined }) {
 
   if (!step.target) return null;
 
-  if (isMobile) return null;
-
   return (
     <AnchoredTourStep
       targetId={step.target}
-      placement={step.placement ?? "right"}
+      placement={isMobile ? "bottom" : (step.placement ?? "right")}
       stepIndex={stepIndex}
       totalSteps={steps.length}
       title={step.title}
@@ -307,6 +437,7 @@ export function OnboardingTour({ userId }: { userId: string | undefined }) {
       onDismiss={dismiss}
       isLast={isLast}
       canBack={stepIndex > 0}
+      mobile={isMobile}
     />
   );
 }

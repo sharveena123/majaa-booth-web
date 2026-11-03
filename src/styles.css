@@ -114,6 +114,33 @@
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
+
+  .mobile-hero-glow {
+    background: radial-gradient(circle, oklch(0.56 0.25 302 / 35%) 0%, oklch(0.72 0.18 306 / 12%) 45%, transparent 70%);
+  }
+
+  @media (max-width: 767px) {
+    .landing-blur-orb:not(.landing-cta-glow) {
+      display: none;
+    }
+    .landing-section:not(.landing-hero) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 720px;
+    }
+    @keyframes landing-fade-up {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+    .landing-mobile-enter {
+      animation: landing-fade-up 0.5s var(--ease-cine) both;
+    }
+  }
 }
 
 @utility canvas-bg { background: var(--gradient-canvas); }
@@ -283,8 +310,13 @@
 
   .dashboard-scroll {
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
   }
+}
+
+/* Product tour: keep mobile nav sheet visible — hide Radix sheet scrim (tour supplies its own dim). */
+body[data-tour-nav-pinned="1"] [data-radix-dialog-overlay] {
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 @utility safe-area-pb {

@@ -1,8 +1,9 @@
 import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useLandingMotion } from "./use-landing-motion";
 import { Check, Cloud, LayoutDashboard, MonitorPlay, QrCode, Camera, Download } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { fadeUp, SectionHeading, stagger } from "./primitives";
+import { fadeUp, fadeUpMobile, landingAnchorClass, SectionHeading, stagger, staggerMobile } from "./primitives";
 
 type Kind = "booth" | "dashboard" | "phone";
 
@@ -32,8 +33,8 @@ const pillars: Pillar[] = [
     who: "You & your team",
     icon: LayoutDashboard,
     title: "Manage online",
-    desc: "Log in from any browser to see machines, bookings and revenue.",
-    points: ["Turn features on per booth", "Track events and orders", "Your whole fleet in one place"],
+    desc: "Log in from any browser to see machines, galleries, and AI usage.",
+    points: ["Turn features on per booth", "Monitor connectivity and status", "Every booth, one dashboard"],
     screenshotAlt: "Majaa dashboard",
   },
   {
@@ -64,73 +65,123 @@ const SOFT = { duration: 0.7, ease: [0.22, 1, 0.36, 1] } as const;
 
 export function HowItWorks() {
   const reduce = useReducedMotion();
+  const { isMobile } = useLandingMotion();
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { margin: "-80px" });
+  const inView = useInView(ref, {
+    margin: isMobile ? "0px 0px -12% 0px" : "-80px",
+    amount: isMobile ? 0.2 : 0,
+  });
   const [phase, setPhase] = useState(0);
 
-  // Only run the loop while the section is on screen; it restarts from step 1 each time.
+  // Timeline runs only while the steps block is on screen (required on mobile before animating).
   useEffect(() => {
-    if (reduce || !inView) return;
+    if (reduce) return;
+    if (!inView) {
+      setPhase(0);
+      return;
+    }
     let t: number;
+    let cancelled = false;
     const tick = (p: number) => {
+      if (cancelled) return;
       setPhase(p);
       t = window.setTimeout(() => tick((p + 1) % PHASE_MS.length), PHASE_MS[p]);
     };
     tick(0);
-    return () => window.clearTimeout(t);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
   }, [reduce, inView]);
 
   const p = reduce ? HOLD : phase;
+  const animating = inView && !reduce;
 
   return (
-    <section className="relative overflow-hidden py-24 lg:py-28">
+    <section id="how-it-works" className={`landing-section relative overflow-hidden py-20 sm:py-24 lg:py-28 ${landingAnchorClass}`}>
       <div className="pointer-events-none absolute inset-x-0 top-24 h-[520px] bg-gradient-to-b from-primary/12 to-transparent" />
-      <div className="marketing-glow-orb pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[130px]" />
+      <div className="landing-blur-orb pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[130px]" />
 
       <div className="relative mx-auto mt-10 max-w-7xl px-4 sm:px-6">
-        <div id="how-it-works">
-          <SectionHeading
-            eyebrow="How it works"
-            title={
-              <>
-                Snap at the event. <span className="glow-text">Share in seconds.</span>
-              </>
-            }
-            sub="Three simple parts that work together, so you run the booth and your guests get their photos."
-          />
-        </div>
+        <SectionHeading
+          eyebrow="How it works"
+          title={
+            <>
+              Snap at the event. <span className="glow-text">Share in seconds.</span>
+            </>
+          }
+          sub="Three simple parts that work together, so you run the booth and your guests get their photos."
+        />
 
-        <motion.div
-          ref={ref}
-          variants={stagger(0.12)}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-60px" }}
-          className="mt-14 grid items-stretch gap-0 lg:mt-16 lg:grid-cols-[1fr_5.5rem_1fr_5.5rem_1fr]"
-        >
-          {pillars.map((pillar, i) => (
-            <Fragment key={pillar.title}>
-              <motion.div variants={fadeUp} className="flex">
-                <PillarCard
-                  pillar={pillar}
-                  step={i + 1}
-                  active={p === i * 2}
-                  lit={p >= i * 2}
-                  reduce={!!reduce}
-                />
-              </motion.div>
-              {i < links.length && (
-                <FlowLink
-                  {...links[i]}
-                  flowing={p === i * 2 + 1}
-                  lit={p >= i * 2 + 1}
-                  ms={PHASE_MS[i * 2 + 1]}
-                  reduce={!!reduce}
-                />
-              )}
-            </Fragment>
-          ))}
-        </motion.div>
+        {isMobile ? (
+          <motion.div
+            ref={ref}
+            variants={staggerMobile(0.1, 0.05)}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-40px" }}
+            className="mt-10 flex flex-col gap-6 sm:mt-14 lg:mt-16 lg:grid lg:grid-cols-[1fr_5.5rem_1fr_5.5rem_1fr] lg:gap-0"
+          >
+            {pillars.map((pillar, i) => (
+              <Fragment key={pillar.title}>
+                <motion.div variants={fadeUpMobile} className="flex">
+                  <PillarCard
+                    pillar={pillar}
+                    step={i + 1}
+                    active={animating && p === i * 2}
+                    lit={animating && p >= i * 2}
+                    reduce={reduce}
+                    simple
+                  />
+                </motion.div>
+                {i < links.length && (
+                  <motion.div variants={fadeUpMobile}>
+                  <FlowLink
+                    {...links[i]}
+                    flowing={animating && p === i * 2 + 1}
+                    lit={animating && p >= i * 2 + 1}
+                    ms={PHASE_MS[i * 2 + 1]}
+                    reduce={reduce || !animating}
+                    simple
+                  />
+                  </motion.div>
+                )}
+              </Fragment>
+            ))}
+          </motion.div>
+        ) : (
+          <motion.div
+            ref={ref}
+            variants={stagger(0.12)}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-60px" }}
+            className="mt-10 flex flex-col gap-6 sm:mt-14 lg:mt-16 lg:grid lg:grid-cols-[1fr_5.5rem_1fr_5.5rem_1fr] lg:gap-0"
+          >
+            {pillars.map((pillar, i) => (
+              <Fragment key={pillar.title}>
+                <motion.div variants={fadeUp} className="flex">
+                  <PillarCard
+                    pillar={pillar}
+                    step={i + 1}
+                    active={animating && p === i * 2}
+                    lit={animating && p >= i * 2}
+                    reduce={reduce}
+                  />
+                </motion.div>
+                {i < links.length && (
+                  <FlowLink
+                    {...links[i]}
+                    flowing={animating && p === i * 2 + 1}
+                    lit={animating && p >= i * 2 + 1}
+                    ms={PHASE_MS[i * 2 + 1]}
+                    reduce={reduce || !animating}
+                  />
+                )}
+              </Fragment>
+            ))}
+          </motion.div>
+        )}
       </div>
     </section>
   );
@@ -142,49 +193,58 @@ function PillarCard({
   active,
   lit,
   reduce,
+  simple = false,
 }: {
   pillar: Pillar;
   step: number;
   active: boolean;
   lit: boolean;
   reduce: boolean;
+  simple?: boolean;
 }) {
   const Icon = p.icon;
   return (
     <motion.div
       className="relative flex w-full rounded-3xl"
-      // "Pop up": spring overshoot when the step becomes active, settles when lit, sinks back when the loop resets.
       animate={
         reduce
           ? undefined
-          : {
-              y: active ? -10 : lit ? 0 : 14,
-              scale: active ? 1.03 : lit ? 1 : 0.95,
-              opacity: lit ? 1 : 0.4,
-              boxShadow: active
-                ? "0 0 60px -6px oklch(0.72 0.18 306 / 65%)"
-                : lit
-                  ? "0 0 28px -10px oklch(0.72 0.18 306 / 40%)"
-                  : "0 0 0px 0px oklch(0.72 0.18 306 / 0%)",
-            }
+          : simple
+            ? {
+                opacity: lit ? 1 : 0.62,
+                y: active ? -4 : lit ? 0 : 6,
+                scale: active ? 1.015 : 1,
+              }
+            : {
+                y: active ? -10 : lit ? 0 : 14,
+                scale: active ? 1.03 : lit ? 1 : 0.95,
+                opacity: lit ? 1 : 0.4,
+                boxShadow: active
+                  ? "0 0 60px -6px oklch(0.72 0.18 306 / 65%)"
+                  : lit
+                    ? "0 0 28px -10px oklch(0.72 0.18 306 / 40%)"
+                    : "0 0 0px 0px oklch(0.72 0.18 306 / 0%)",
+              }
       }
-      transition={active ? POP : SOFT}
+      transition={simple ? SOFT : active ? POP : SOFT}
     >
       {/* Neon border: a bright comet circles the card while it's the active step */}
       <div className="relative flex w-full overflow-hidden rounded-3xl bg-white/10 p-px">
         <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
-          <motion.div
-            className="aspect-square w-[260%] shrink-0"
-            style={{
-              background:
-                "conic-gradient(from 0deg, transparent 0deg, transparent 220deg, #9333EA 280deg, #F0ABFC 330deg, #22D3EE 350deg, transparent 360deg)",
-            }}
-            animate={{ rotate: 360, opacity: active && !reduce ? 1 : 0 }}
-            transition={{
-              rotate: { duration: 2, repeat: Infinity, ease: "linear" },
-              opacity: { duration: 0.4 },
-            }}
-          />
+          {!simple && (
+            <motion.div
+              className="aspect-square w-[260%] shrink-0"
+              style={{
+                background:
+                  "conic-gradient(from 0deg, transparent 0deg, transparent 220deg, #9333EA 280deg, #F0ABFC 330deg, #22D3EE 350deg, transparent 360deg)",
+              }}
+              animate={{ rotate: 360, opacity: active && !reduce ? 1 : 0 }}
+              transition={{
+                rotate: { duration: 2, repeat: Infinity, ease: "linear" },
+                opacity: { duration: 0.4 },
+              }}
+            />
+          )}
         </div>
 
         <article className="relative flex w-full flex-col overflow-hidden rounded-[calc(1.5rem-1px)] bg-[#100820]">
@@ -192,7 +252,7 @@ function PillarCard({
           <div className="relative grid place-items-center overflow-hidden bg-gradient-to-b from-[#9333EA]/20 via-[#1E0B38]/60 to-transparent px-6 pb-2 pt-10">
             <motion.span
               className="absolute left-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-gradient-primary text-sm font-bold text-primary-foreground shadow-glow"
-              animate={reduce ? undefined : { scale: active ? [1, 1.35, 1] : 1 }}
+              animate={reduce || simple ? undefined : { scale: active ? [1, 1.35, 1] : 1 }}
               transition={{ duration: 0.6, ease: "easeOut" }}
             >
               {step}
@@ -229,8 +289,7 @@ function PillarCard({
                 <motion.li
                   key={pt}
                   className="flex items-start gap-2.5 text-sm text-foreground/90"
-                  // bullets slide in one after another each time the card pops
-                  animate={reduce ? undefined : { opacity: lit ? 1 : 0.5, x: lit ? 0 : -6 }}
+                  animate={reduce || simple ? undefined : { opacity: lit ? 1 : 0.5, x: lit ? 0 : -6 }}
                   transition={{ duration: 0.5, delay: active ? 0.15 + i * 0.12 : 0, ease: "easeOut" }}
                 >
                   <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/20">
@@ -255,6 +314,7 @@ function FlowLink({
   lit,
   ms,
   reduce,
+  simple = false,
 }: {
   icon: LucideIcon;
   label: string;
@@ -262,6 +322,7 @@ function FlowLink({
   lit: boolean;
   ms: number;
   reduce: boolean;
+  simple?: boolean;
 }) {
   // Fill travels for the length of its phase; on reset it just fades out (no backwards wipe).
   const fill = (axis: "width" | "height") => ({
@@ -280,9 +341,16 @@ function FlowLink({
       {/* track */}
       <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-[#9333EA]/25 lg:inset-x-0 lg:inset-y-auto lg:top-1/2 lg:h-0.5 lg:w-auto lg:-translate-y-1/2 lg:translate-x-0">
         {/* vertical fill (mobile) */}
-        <motion.div className={`absolute left-0 top-0 w-full rounded-full lg:hidden ${glowY}`} {...fill("height")}>
-          <span className="absolute -bottom-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_4px_#F0ABFC]" />
-        </motion.div>
+        {!simple && (
+          <motion.div className={`absolute left-0 top-0 w-full rounded-full lg:hidden ${glowY}`} {...fill("height")}>
+            <span className="absolute -bottom-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_4px_#F0ABFC]" />
+          </motion.div>
+        )}
+        {simple && (
+          <div
+            className={`absolute left-0 top-0 w-full rounded-full transition-all duration-500 lg:hidden ${lit ? `h-full ${glowY}` : "h-0 opacity-0"}`}
+          />
+        )}
         {/* horizontal fill (desktop) */}
         <motion.div className={`absolute left-0 top-0 hidden h-full rounded-full lg:block ${glow}`} {...fill("width")}>
           <span className="absolute -right-1 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-white shadow-[0_0_12px_4px_#F0ABFC]" />
@@ -293,12 +361,19 @@ function FlowLink({
       <div className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-[#0c0614] px-2 py-2">
         <motion.span
           className="grid h-10 w-10 place-items-center rounded-full border bg-primary/15"
-          animate={{
-            scale: flowing && !reduce ? [1, 1.18, 1] : 1,
-            borderColor: lit ? "rgba(240,171,252,0.8)" : "rgba(192,132,252,0.25)",
-            boxShadow: lit ? "0 0 22px -2px #C084FC" : "0 0 0px 0px #C084FC",
-          }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
+          animate={
+            simple
+              ? {
+                  borderColor: lit ? "rgba(240,171,252,0.8)" : "rgba(192,132,252,0.25)",
+                  opacity: lit ? 1 : 0.45,
+                }
+              : {
+                  scale: flowing && !reduce ? [1, 1.18, 1] : 1,
+                  borderColor: lit ? "rgba(240,171,252,0.8)" : "rgba(192,132,252,0.25)",
+                  boxShadow: lit ? "0 0 22px -2px #C084FC" : "0 0 0px 0px #C084FC",
+                }
+          }
+          transition={{ duration: simple ? 0.45 : 0.7, ease: "easeOut" }}
         >
           <Icon className={`h-5 w-5 transition-colors duration-500 ${lit ? "text-[#F5D0FE]" : "text-primary-glow/50"}`} />
         </motion.span>

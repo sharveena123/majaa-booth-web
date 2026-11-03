@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useLiteMotion } from "./use-landing-motion";
 import { useEffect, useMemo, useState } from "react";
 import { EASE } from "./primitives";
 
@@ -14,6 +15,7 @@ export function RotatingWord({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const lite = useLiteMotion();
   const [index, setIndex] = useState(0);
   const list = useMemo(() => [...words], [words]);
   const current = list[index % list.length];
@@ -48,10 +50,10 @@ export function RotatingWord({
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={current}
-              initial={{ opacity: 0, y: "0.28em", filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: "-0.28em", filter: "blur(6px)" }}
-              transition={{ duration: 0.55, ease: EASE }}
+              initial={{ opacity: 0, y: lite ? "0.12em" : "0.28em", ...(lite ? {} : { filter: "blur(6px)" }) }}
+              animate={{ opacity: 1, y: 0, ...(lite ? {} : { filter: "blur(0px)" }) }}
+              exit={{ opacity: 0, y: lite ? "-0.12em" : "-0.28em", ...(lite ? {} : { filter: "blur(6px)" }) }}
+              transition={{ duration: lite ? 0.35 : 0.55, ease: EASE }}
               className="glow-text glow-text-descenders inline-block will-change-transform"
             >
               {current}

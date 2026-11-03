@@ -84,7 +84,7 @@ function LoginPage() {
   };
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to manage booths, orders, and revenue.">
+    <AuthShell title="Welcome back" subtitle="Sign in to manage booths, machines, and cloud galleries.">
       {firebaseEnabled && (
         <div className="mb-6 space-y-3">
           <GoogleSignInButton onClick={onGoogle} loading={googleLoading} />

@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from "framer-motion";
+import { useLandingMotion } from "./use-landing-motion";
 import { Check, ChevronDown, Plug, SlidersHorizontal, Camera } from "lucide-react";
 import { lazy, Suspense, useRef, useState } from "react";
 import { faqs, pricing } from "@/data/marketing";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { EASE, fadeUp, SectionHeading, SectionReveal, stagger, Logo } from "./primitives";
+import { EASE, fadeUp, landingAnchorClass, SectionHeading, SectionReveal, stagger, Logo } from "./primitives";
 import { scrollToId } from "./Navbar";
 import { FeatureBentoMobileSimple } from "./FeatureBentoMobile";
 import { HowItWorksMobile } from "./HowItWorksMobile";
@@ -83,12 +84,10 @@ export function HowItWorks() {
 /* ---------- Pricing ---------- */
 export function PricingSection() {
   return (
-    <section className="py-28">
+    <section id="pricing" className={`landing-section py-20 sm:py-28 ${landingAnchorClass}`}>
       <div className="mx-auto max-w-6xl px-6">
-        <div id="pricing">
-          <SectionHeading eyebrow="Pricing" title={<>A Plan That Fits Your <span className="glow-text">Booth Business.</span></>}
-            sub="Illustrative plans — final pricing coming soon." />
-        </div>
+        <SectionHeading eyebrow="Pricing" title={<>A Plan That Fits Your <span className="glow-text">Booth Business.</span></>}
+          sub="Illustrative plans — final pricing coming soon." />
         <motion.div variants={stagger(0.12)} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-100px" }}
           className="mt-16 grid gap-6 md:grid-cols-3">
           {pricing.map((p) => (
@@ -116,11 +115,9 @@ export function PricingSection() {
 export function FAQSection() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section className="py-28">
+    <section id="faq" className={`landing-section py-20 sm:py-28 ${landingAnchorClass}`}>
       <div className="mx-auto max-w-3xl px-6">
-        <div id="faq">
-          <SectionHeading eyebrow="FAQ" title={<>Got <span className="glow-text">Questions?</span></>} />
-        </div>
+        <SectionHeading eyebrow="FAQ" title={<>Got <span className="glow-text">Questions?</span></>} />
         <SectionReveal className="mt-14 space-y-3">
           {faqs.map((f, i) => {
             const isOpen = open === i;
@@ -152,17 +149,27 @@ export function FAQSection() {
 }
 
 /* ---------- Final CTA ---------- */
+const FINAL_CTA_GLOW =
+  "landing-blur-orb landing-cta-glow pointer-events-none absolute left-1/2 top-1/2 h-[min(92vw,480px)] w-[min(115vw,720px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/30 blur-[100px] sm:h-[520px] sm:w-[900px] sm:blur-[130px] lg:h-[600px] lg:blur-[150px]";
+
 export function FinalCTA() {
+  const { lite } = useLandingMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.7, 1.1, 0.9]);
   const op = useTransform(scrollYProgress, [0, 0.5], [0.3, 1]);
   return (
-    <section ref={ref} className="relative overflow-hidden py-36">
-      <motion.div style={{ scale, opacity: op }} className="pointer-events-none absolute left-1/2 top-1/2 h-[600px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/30 blur-[150px]" />
+    <section ref={ref} className="landing-section relative overflow-hidden py-24 sm:py-36">
+      {lite ? (
+        <div className={FINAL_CTA_GLOW} />
+      ) : (
+        <motion.div style={{ scale, opacity: op }} className={FINAL_CTA_GLOW} />
+      )}
       <SectionReveal className="relative mx-auto max-w-3xl px-6 text-center">
-        <h2 className="text-4xl font-bold tracking-tight sm:text-6xl">Ready to <span className="glow-text">Elevate</span> Your Photo Booth Business?</h2>
-        <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">Bring your booth, bookings, and guest experiences together with Majaa.</p>
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-6xl">Ready to <span className="glow-text">Elevate</span> Your Photo Booth Business?</h2>
+        <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
+          Bring your booths, cloud galleries, and guest experiences together with Majaa.
+        </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link to="/signup" className="glow-btn">Get Started</Link>
           <button onClick={() => scrollToId("features")} className="ghost-btn">Explore Features</button>
