@@ -24,8 +24,8 @@ type SignupValues = z.infer<typeof signupSchema>;
 export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
-      { title: "Get Started — Majaa" },
-      { name: "description", content: "Create your Majaa account and elevate your photo booth business." },
+      { title: "Get Started — MajaaBooth" },
+      { name: "description", content: "Create your MajaaBooth account and elevate your photo booth business." },
     ],
   }),
   component: SignupPage,
@@ -70,7 +70,7 @@ function SignupPage() {
   };
 
   return (
-    <AuthShell title="Create your Majaa account" subtitle="Start managing booths, machines, and cloud galleries in one place.">
+    <AuthShell title="Create your MajaaBooth account" subtitle="Start managing booths, machines, and cloud galleries in one place.">
       {firebaseEnabled && (
         <div className="mb-6 space-y-3">
           <GoogleSignInButton onClick={onGoogle} loading={googleLoading} label="Sign up with Google" />

@@ -39,6 +39,10 @@
   --color-surface: var(--surface);
 }
 
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 8rem);
+}
+
 :root {
   --radius: 0.75rem;
   /* #07030D */

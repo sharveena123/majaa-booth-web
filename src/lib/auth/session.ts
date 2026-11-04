@@ -28,7 +28,7 @@ export const DEMO_USERS = {
     id: "user-admin-1",
     email: "admin@majaa.app",
     password: "admin1234",
-    name: "Majaa Admin",
+    name: "MajaaBooth Admin",
     role: "superadmin" as const,
   },
 } as const;

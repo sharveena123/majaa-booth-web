@@ -85,7 +85,7 @@ function DashboardOverviewPage() {
                   </li>
                 ))}
                 {!data?.machineSummaries.length && (
-                  <p className="text-sm text-muted-foreground">No machines linked yet. Ask Majaa to link your booth to this organization.</p>
+                  <p className="text-sm text-muted-foreground">No machines linked yet. Ask MajaaBooth support to link your booth to this organization.</p>
                 )}
               </ul>
             </section>

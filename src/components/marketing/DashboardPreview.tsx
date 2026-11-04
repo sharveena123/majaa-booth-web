@@ -41,13 +41,13 @@ export function DashboardPreview({
         <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-primary-glow/50" />
         <span className="h-2.5 w-2.5 rounded-full bg-highlight/40" />
-        <span className="ml-3 text-muted-foreground">Majaa — Business</span>
+        <span className="ml-3 text-muted-foreground">MajaaBooth</span>
       </div>
       <div className="flex">
         {/* sidebar */}
         <aside className="hidden w-40 shrink-0 border-r border-border bg-background/40 p-3 sm:block">
           <div className="mb-4 flex items-center gap-2 px-2 font-bold">
-            <span className="h-5 w-5 rounded-md bg-gradient-primary" /> Majaa
+            <span className="h-5 w-5 rounded-md bg-gradient-primary" /> MajaaBooth
           </div>
           {nav.map(({ icon: I, label, active }) => (
             <div key={label} className={`mb-1 flex items-center gap-2 rounded-lg px-2 py-2 ${active ? "bg-primary/20 text-foreground" : "text-muted-foreground"}`}>
@@ -74,7 +74,7 @@ export function DashboardPreview({
           </div>
 
           <p className="mt-4 text-sm font-semibold">Welcome back, Sharveena</p>
-          <p className="text-muted-foreground">Here's how your fleet is doing today.</p>
+          <p className="text-muted-foreground">Here's how your booths are doing today.</p>
 
           {/* stats */}
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">

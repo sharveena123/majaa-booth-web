@@ -37,7 +37,7 @@ export function DashboardPreviewLite() {
         <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-primary-glow/50" />
         <span className="h-2.5 w-2.5 rounded-full bg-highlight/40" />
-        <span className="ml-3 text-muted-foreground">Majaa — Business</span>
+        <span className="ml-3 text-muted-foreground">MajaaBooth</span>
       </div>
       <div className="p-4">
         <div className="flex items-center gap-3">
@@ -50,7 +50,7 @@ export function DashboardPreviewLite() {
           <div className="grid h-7 w-7 place-items-center rounded-full bg-gradient-primary text-[10px] font-bold">S</div>
         </div>
         <p className="mt-4 text-sm font-semibold">Welcome back, Sharveena</p>
-        <p className="text-muted-foreground">Here's how your fleet is doing today.</p>
+        <p className="text-muted-foreground">Here's how your booths are doing today.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {stats.map(({ icon: I, label, value, delta }) => (
             <div key={label} className="rounded-xl border border-border bg-background/50 p-2.5">

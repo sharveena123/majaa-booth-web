@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from "framer-motion";
 import { useLandingMotion } from "./use-landing-motion";
-import { Check, ChevronDown, Plug, SlidersHorizontal, Camera } from "lucide-react";
+import { ChevronDown, MessageCircle, Plug, SlidersHorizontal, Camera } from "lucide-react";
 import { lazy, Suspense, useRef, useState } from "react";
-import { faqs, pricing } from "@/data/marketing";
+import { faqs, WHATSAPP_QUOTE_URL } from "@/data/marketing";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { EASE, fadeUp, landingAnchorClass, SectionHeading, SectionReveal, stagger, Logo } from "./primitives";
+import { EASE, landingAnchorClass, SectionHeading, SectionReveal, Logo } from "./primitives";
 import { scrollToId } from "./Navbar";
 import { FeatureBentoMobileSimple } from "./FeatureBentoMobile";
 import { HowItWorksMobile } from "./HowItWorksMobile";
@@ -42,7 +42,7 @@ export function HowItWorks() {
 
 // /* ---------- How it works ---------- */
 // const steps = [
-//   { icon: Plug, title: "Connect Your Booth", desc: "Install Majaa, plug in your camera and printer, and activate your license." },
+//   { icon: Plug, title: "Connect Your Booth", desc: "Install MajaaBooth, plug in your camera and printer, and activate your license." },
 //   { icon: SlidersHorizontal, title: "Configure Your Experience", desc: "Pick modes, design layouts, and set AI styles for each event." },
 //   { icon: Camera, title: "Capture and Share", desc: "Guests snap, print, and scan to take their memories home." },
 // ];
@@ -81,31 +81,38 @@ export function HowItWorks() {
 //   );
 // }
 
-/* ---------- Pricing ---------- */
-export function PricingSection() {
+/* ---------- Contact ---------- */
+export function ContactSection() {
   return (
-    <section id="pricing" className={`landing-section py-20 sm:py-28 ${landingAnchorClass}`}>
-      <div className="mx-auto max-w-6xl px-6">
-        <SectionHeading eyebrow="Pricing" title={<>A Plan That Fits Your <span className="glow-text">Booth Business.</span></>}
-          sub="Illustrative plans — final pricing coming soon." />
-        <motion.div variants={stagger(0.12)} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-100px" }}
-          className="mt-16 grid gap-6 md:grid-cols-3">
-          {pricing.map((p) => (
-            <motion.div key={p.name} variants={fadeUp}
-              className={`glass relative flex flex-col p-8 transition-[transform,border-color] duration-500 hover:-translate-y-1 hover:border-primary-glow/40 ${p.highlighted ? "border-primary-glow/50 bg-primary/10 shadow-glow-lg" : ""}`}>
-              {p.highlighted && <span className="absolute -top-3 left-8 rounded-full bg-gradient-primary px-3 py-1 text-xs font-semibold">Most popular</span>}
-              <h3 className="text-lg font-semibold">{p.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{p.tagline}</p>
-              <p className="mt-6 text-4xl font-bold">{p.price}<span className="text-base font-normal text-muted-foreground">{p.period}</span></p>
-              <ul className="mt-8 flex-1 space-y-3 text-sm">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 text-primary-glow" />{f}</li>
-                ))}
-              </ul>
-              <Link to="/signup" className={`mt-8 ${p.highlighted ? "glow-btn" : "ghost-btn"}`}>Get Started</Link>
-            </motion.div>
-          ))}
-        </motion.div>
+    <section className="landing-section pt-16 pb-20 sm:pt-20 sm:pb-28">
+      <div className="mx-auto max-w-3xl px-6">
+        <div id="contact" className={landingAnchorClass}>
+          <SectionHeading
+            eyebrow="Contact Us"
+            title={
+              <>
+                Contact us for <span className="glow-text">quotation</span>
+              </>
+            }
+            sub="Tell us about your booths and events — we'll recommend a plan and send pricing on WhatsApp."
+          />
+        </div>
+        <SectionReveal className="mt-12">
+          <div className="glass mx-auto max-w-lg p-10 text-center">
+            <p className="text-lg text-muted-foreground">
+              Plans are tailored to your machines and features. Message us for a custom quote — no checkout required.
+            </p>
+            <a
+              href={WHATSAPP_QUOTE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glow-btn mt-8 inline-flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden />
+              Chat on WhatsApp
+            </a>
+          </div>
+        </SectionReveal>
       </div>
     </section>
   );
@@ -115,9 +122,11 @@ export function PricingSection() {
 export function FAQSection() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className={`landing-section py-20 sm:py-28 ${landingAnchorClass}`}>
+    <section className="landing-section pt-16 pb-20 sm:pt-20 sm:pb-28">
       <div className="mx-auto max-w-3xl px-6">
-        <SectionHeading eyebrow="FAQ" title={<>Got <span className="glow-text">Questions?</span></>} />
+        <div id="faq" className={landingAnchorClass}>
+          <SectionHeading eyebrow="FAQ" title={<>Got <span className="glow-text">Questions?</span></>} />
+        </div>
         <SectionReveal className="mt-14 space-y-3">
           {faqs.map((f, i) => {
             const isOpen = open === i;
@@ -168,7 +177,7 @@ export function FinalCTA() {
       <SectionReveal className="relative mx-auto max-w-3xl px-6 text-center">
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-6xl">Ready to <span className="glow-text">Elevate</span> Your Photo Booth Business?</h2>
         <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-          Bring your booths, cloud galleries, and guest experiences together with Majaa.
+          Bring your booths, cloud galleries, and guest experiences together with MajaaBooth.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link to="/signup" className="glow-btn">Get Started</Link>
@@ -191,7 +200,7 @@ export function Footer() {
         <div className="space-y-3 text-sm">
           <p className="label">Product</p>
           <button onClick={() => scrollToId("features")} className="block text-muted-foreground hover:text-foreground">Features</button>
-          <button onClick={() => scrollToId("pricing")} className="block text-muted-foreground hover:text-foreground">Pricing</button>
+          <button onClick={() => scrollToId("contact")} className="block text-muted-foreground hover:text-foreground">Contact Us</button>
           <Link to="/login" className="block text-muted-foreground hover:text-foreground">Sign In</Link>
           <Link to="/signup" className="block text-muted-foreground hover:text-foreground">Get Started</Link>
         </div>
@@ -201,7 +210,7 @@ export function Footer() {
           <Link to="/terms" className="block text-muted-foreground hover:text-foreground">Terms of Service</Link>
         </div>
       </div>
-      <p className="border-t border-border py-6 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Majaa. All rights reserved.</p>
+      <p className="border-t border-border py-6 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} MajaaBooth. All rights reserved.</p>
     </footer>
   );
 }

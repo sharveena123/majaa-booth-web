@@ -1,50 +1,39 @@
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLandingMotion } from "./use-landing-motion";
-import { Check, Cloud, LayoutDashboard, MonitorPlay, QrCode, Camera, Download } from "lucide-react";
+import { Check, Cloud, LayoutDashboard, MonitorPlay, QrCode } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { fadeUp, fadeUpMobile, landingAnchorClass, SectionHeading, stagger, staggerMobile } from "./primitives";
 
-type Kind = "booth" | "dashboard" | "phone";
-
 type Pillar = {
-  kind: Kind;
   who: string;
   icon: LucideIcon;
   title: string;
   desc: string;
   points: string[];
-  screenshotAlt: string;
-  screenshotSrc?: string;
 };
 
 const pillars: Pillar[] = [
   {
-    kind: "booth",
     who: "You, at the event",
     icon: MonitorPlay,
     title: "Run the booth",
     desc: "One app on your PC handles the guest screen, camera and printer.",
     points: ["Photo, AI & lenticular modes", "Works offline, syncs when back online", "Built for touchscreens"],
-    screenshotAlt: "Majaa Booth app",
   },
   {
-    kind: "dashboard",
     who: "You & your team",
     icon: LayoutDashboard,
     title: "Manage online",
     desc: "Log in from any browser to see machines, galleries, and AI usage.",
     points: ["Turn features on per booth", "Monitor connectivity and status", "Every booth, one dashboard"],
-    screenshotAlt: "Majaa dashboard",
   },
   {
-    kind: "phone",
     who: "Your guests",
     icon: QrCode,
     title: "Get their photos",
     desc: "Guests scan a QR code. No app, no account.",
     points: ["QR on prints or the booth screen", "Photos appear as they upload", "Download straight to their phone"],
-    screenshotAlt: "Guest gallery on phone",
   },
 ];
 
@@ -98,12 +87,13 @@ export function HowItWorks() {
   const animating = inView && !reduce;
 
   return (
-    <section id="how-it-works" className={`landing-section relative overflow-hidden py-20 sm:py-24 lg:py-28 ${landingAnchorClass}`}>
+    <section className="landing-section relative overflow-hidden pt-16 pb-20 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
       <div className="pointer-events-none absolute inset-x-0 top-24 h-[520px] bg-gradient-to-b from-primary/12 to-transparent" />
       <div className="landing-blur-orb pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[130px]" />
 
-      <div className="relative mx-auto mt-10 max-w-7xl px-4 sm:px-6">
-        <SectionHeading
+      <div className="relative mt-10 mx-auto max-w-7xl px-4 sm:px-6">
+        <div id="how-it-works" className={landingAnchorClass}>
+          <SectionHeading
           eyebrow="How it works"
           title={
             <>
@@ -111,7 +101,8 @@ export function HowItWorks() {
             </>
           }
           sub="Three simple parts that work together, so you run the booth and your guests get their photos."
-        />
+          />
+        </div>
 
         {isMobile ? (
           <motion.div
@@ -127,7 +118,6 @@ export function HowItWorks() {
                 <motion.div variants={fadeUpMobile} className="flex">
                   <PillarCard
                     pillar={pillar}
-                    step={i + 1}
                     active={animating && p === i * 2}
                     lit={animating && p >= i * 2}
                     reduce={reduce}
@@ -163,7 +153,6 @@ export function HowItWorks() {
                 <motion.div variants={fadeUp} className="flex">
                   <PillarCard
                     pillar={pillar}
-                    step={i + 1}
                     active={animating && p === i * 2}
                     lit={animating && p >= i * 2}
                     reduce={reduce}
@@ -189,14 +178,12 @@ export function HowItWorks() {
 
 function PillarCard({
   pillar: p,
-  step,
   active,
   lit,
   reduce,
   simple = false,
 }: {
   pillar: Pillar;
-  step: number;
   active: boolean;
   lit: boolean;
   reduce: boolean;
@@ -248,35 +235,13 @@ function PillarCard({
         </div>
 
         <article className="relative flex w-full flex-col overflow-hidden rounded-[calc(1.5rem-1px)] bg-[#100820]">
-          {/* Visual stage */}
-          <div className="relative grid place-items-center overflow-hidden bg-gradient-to-b from-[#9333EA]/20 via-[#1E0B38]/60 to-transparent px-6 pb-2 pt-10">
-            <motion.span
-              className="absolute left-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-gradient-primary text-sm font-bold text-primary-foreground shadow-glow"
-              animate={reduce || simple ? undefined : { scale: active ? [1, 1.35, 1] : 1 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-            >
-              {step}
-            </motion.span>
-            <span className="absolute right-4 top-4 rounded-full border border-white/10 bg-black/30 px-3 py-1 text-xs text-muted-foreground">
-              {p.who}
-            </span>
-            <div className="h-52 w-full max-w-[19rem] sm:h-56">
-              {p.screenshotSrc ? (
-                <img
-                  src={p.screenshotSrc}
-                  alt={p.screenshotAlt}
-                  loading="lazy"
-                  className="h-full w-full rounded-t-xl border border-white/15 object-cover object-top shadow-2xl"
-                />
-              ) : (
-                <Mock kind={p.kind} />
-              )}
+          <div className="flex flex-1 flex-col px-6 pb-6 pt-6">
+            <div className="flex justify-end">
+              <span className="rounded-full border border-white/10 bg-black/30 px-3 py-1 text-xs text-muted-foreground">
+                {p.who}
+              </span>
             </div>
-          </div>
-
-          {/* Text */}
-          <div className="flex flex-1 flex-col px-6 pb-6 pt-5">
-            <div className="flex items-center gap-3">
+            <div className="mt-3 flex items-center gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-primary shadow-glow">
                 <Icon className="h-5 w-5 text-primary-foreground" />
               </span>
@@ -379,82 +344,6 @@ function FlowLink({
         </motion.span>
         <span className="max-w-[5.5rem] text-center text-[11px] leading-tight text-muted-foreground">{label}</span>
       </div>
-    </div>
-  );
-}
-
-/** Drawn stand-ins so the section looks finished before real screenshots exist. */
-function Mock({ kind }: { kind: Kind }) {
-  if (kind === "booth") {
-    return (
-      <div className="flex h-full flex-col overflow-hidden rounded-t-xl border border-white/15 bg-[#0a0512] shadow-2xl">
-        <div className="relative m-2 flex-1 rounded-lg bg-gradient-to-br from-[#4C1D95] via-[#9333EA]/60 to-[#F472B6]/60">
-          <div className="absolute inset-3 rounded-md border-2 border-dashed border-white/40" />
-          <Camera className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-white/80" />
-        </div>
-        <div className="flex items-center justify-between px-3 pb-3 pt-1">
-          <div className="flex gap-1.5">
-            {["Photo", "AI", "3D"].map((m, i) => (
-              <span
-                key={m}
-                className={`rounded-full px-2 py-0.5 text-[10px] ${i === 0 ? "bg-primary text-primary-foreground" : "bg-white/10 text-white/60"}`}
-              >
-                {m}
-              </span>
-            ))}
-          </div>
-          <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-white/80">
-            <span className="h-5 w-5 rounded-full bg-white" />
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === "dashboard") {
-    const bars = [40, 62, 48, 80, 66, 92];
-    return (
-      <div className="flex h-full overflow-hidden rounded-t-xl border border-white/15 bg-[#0a0512] shadow-2xl">
-        <div className="flex w-10 flex-col items-center gap-2 border-r border-white/10 bg-white/[0.03] py-3">
-          {[0, 1, 2, 3].map((n) => (
-            <span key={n} className={`h-4 w-4 rounded ${n === 0 ? "bg-primary" : "bg-white/15"}`} />
-          ))}
-        </div>
-        <div className="flex flex-1 flex-col gap-2 p-3">
-          <div className="grid grid-cols-3 gap-2">
-            {["12", "248", "$3.4k"].map((v) => (
-              <div key={v} className="rounded-md bg-white/[0.06] p-2">
-                <div className="h-1 w-6 rounded bg-white/20" />
-                <p className="mt-1.5 text-sm font-semibold text-white">{v}</p>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-1 items-end gap-1.5 rounded-md bg-white/[0.04] p-2">
-            {bars.map((h, i) => (
-              <span
-                key={i}
-                style={{ height: `${h}%` }}
-                className="flex-1 rounded-sm bg-gradient-to-t from-[#9333EA] to-[#F0ABFC]"
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const tones = ["#9333EA", "#F472B6", "#6366F1", "#C084FC", "#22D3EE", "#F0ABFC"];
-  return (
-    <div className="mx-auto h-full w-32 overflow-hidden rounded-t-[1.5rem] border-[3px] border-white/20 bg-[#0a0512] p-2 shadow-2xl">
-      <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
-      <div className="mt-2 grid grid-cols-2 gap-1.5">
-        {tones.map((c, i) => (
-          <span key={i} className="aspect-square rounded-md opacity-80" style={{ background: `linear-gradient(135deg, ${c}, #1E0B38)` }} />
-        ))}
-      </div>
-      <span className="mt-2 flex items-center justify-center gap-1 rounded-full bg-gradient-primary py-1.5 text-[10px] font-semibold text-primary-foreground">
-        <Download className="h-3 w-3" /> Download
-      </span>
     </div>
   );
 }

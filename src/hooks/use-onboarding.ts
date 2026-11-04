@@ -14,7 +14,7 @@ export type OnboardingStep = {
 export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: "welcome",
-    title: "Welcome to Majaa",
+    title: "Welcome to MajaaBooth",
     body: "This is your business hub for photo booths — machines, cloud galleries, and AI in one place. Your workspace starts empty so you only see your own data.",
   },
   {

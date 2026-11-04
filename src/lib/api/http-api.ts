@@ -45,7 +45,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     });
   } catch (err) {
     if (err && typeof err === "object" && "code" in err) throw err;
-    throw { code: "network", message: `Cannot reach the Majaa API at ${baseUrl || "(VITE_API_URL not set)"}` } satisfies ApiError;
+    throw { code: "network", message: `Cannot reach the MajaaBooth API at ${baseUrl || "(VITE_API_URL not set)"}` } satisfies ApiError;
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();

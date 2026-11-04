@@ -7,7 +7,13 @@ import { EASE, fadeUp, fadeUpMobile, stagger, staggerMobile } from "./primitives
 import { scrollToId } from "./Navbar";
 import { RotatingWord } from "./RotatingWord";
 
-const TRUST = ["Works offline at the venue", "Instant QR cloud galleries", "Every booth, one dashboard"];
+const HERO_ROTATING_WORDS = ["unforgettable", "premium", "effortless", "professional", "iconic"] as const;
+
+const TRUST = [
+  "All-in-one booth app + cloud dashboard",
+  "AI, lenticular & strip layouts built in",
+  "Offline on event day · QR galleries sync after",
+];
 
 function HeroSectionMobile() {
   const reduce = useReducedMotion();
@@ -27,7 +33,7 @@ function HeroSectionMobile() {
           className="relative z-10 w-full min-w-0"
         >
           <motion.p variants={fadeUpMobile} className="label mt-6 mb-4">
-            All-in-one booth platform
+            Photo booth software · Made in Malaysia
           </motion.p>
           <motion.h1
             variants={fadeUpMobile}
@@ -35,12 +41,12 @@ function HeroSectionMobile() {
           >
             <span className="text-foreground/95">Make every event feel</span>
             <span className="mt-1 block overflow-visible pb-1 sm:mt-0.5">
-              <RotatingWord className="text-[1.06em] sm:text-[1.08em]" />
+              <RotatingWord words={HERO_ROTATING_WORDS} className="text-[1.06em] sm:text-[1.08em]" />
             </span>
           </motion.h1>
-          <motion.p variants={fadeUpMobile} className="mt-4 max-w-[36ch] text-[0.98rem] leading-relaxed text-muted-foreground sm:text-base">
-            Run the booth on the floor and your fleet in the cloud — AI moments, instant QR galleries, and live machine
-            status in one place.
+          <motion.p variants={fadeUpMobile} className="mt-4 max-w-[40ch] text-[0.98rem] leading-relaxed text-muted-foreground sm:text-base">
+            MajaaBooth is a photo booth software for your event PC and operator dashboard — capture, AI, layouts, QR galleries,
+            and live booth status in one product.
           </motion.p>
 
           <motion.div variants={fadeUpMobile} className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center">
@@ -101,16 +107,19 @@ function HeroSectionDesktop() {
           animate="show"
           className="relative z-10 w-full min-w-0 justify-self-start"
         >
+          <motion.p variants={fadeUp} className="label mb-4 md:mt-2">
+            Photo booth software · Made in Malaysia
+          </motion.p>
           <motion.h1
             variants={fadeUp}
-            className="mt-4 overflow-visible pb-2 text-[2.15rem] font-bold leading-[1.28] tracking-[-0.03em] md:mt-6 md:text-[2.35rem] lg:text-[2.5rem] xl:text-[3.75rem]"
+            className="overflow-visible pb-2 text-[2.15rem] font-bold leading-[1.28] tracking-[-0.03em] md:text-[2.35rem] lg:text-[2.5rem] xl:text-[3.75rem]"
           >
             <span className="text-foreground/95">Make every event feel </span>
-            <RotatingWord className="text-[1.02em] sm:text-[1.04em]" />
+            <RotatingWord words={HERO_ROTATING_WORDS} className="text-[1.02em] sm:text-[1.04em]" />
           </motion.h1>
-          <motion.p variants={fadeUp} className="text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Majaa runs your booth on the floor and your fleet in the cloud — AI moments, instant QR galleries, and live
-            machine status in one place.
+          <motion.p variants={fadeUp} className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            MajaaBooth is a photo booth software for your event PC and operator dashboard — capture, AI, layouts, QR galleries,
+            and live booth status in one product.
           </motion.p>
           <motion.div variants={fadeUp} className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
             <Link to="/signup" className="glow-btn shadow-glow-lg">
@@ -144,20 +153,6 @@ function HeroSectionDesktop() {
           >
             <div className="animate-float-slow">
               <DashboardPreview lite={false} />
-            </div>
-            <div
-              className="glass absolute -left-4 top-1/3 hidden !rounded-2xl bg-deep/90 px-3 py-2.5 text-[10px] animate-float md:block md:px-4 md:py-3 md:text-xs lg:-left-6"
-              style={{ transform: "translateZ(60px)" }}
-            >
-              <p className="text-muted-foreground">AI portraits</p>
-              <p className="font-semibold">+342 this week</p>
-            </div>
-            <div
-              className="glass absolute -bottom-4 left-[18%] hidden !rounded-2xl bg-deep/90 px-3 py-2.5 text-[10px] md:block md:px-4 md:py-3 md:text-xs lg:-bottom-6 lg:left-1/4"
-              style={{ transform: "translateZ(90px)", animation: "float-y 7s ease-in-out infinite 1s" }}
-            >
-              <p className="text-muted-foreground">Gallery uploaded</p>
-              <p className="font-semibold text-primary-glow">248 photos · QR ready</p>
             </div>
           </motion.div>
         </motion.div>

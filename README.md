@@ -1,4 +1,4 @@
-# Majaa — Photo Booth Business Platform
+# MajaaBooth — Photo Booth Business Platform
 
 Premium photo booth software landing page, subscriber dashboard, and superadmin control panel. Built with React, TanStack Start/Router, Tailwind CSS, and a typed mock API for local development.
 

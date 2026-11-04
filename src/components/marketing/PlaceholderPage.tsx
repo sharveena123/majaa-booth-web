@@ -24,7 +24,7 @@ export function PlaceholderPage({ title, children }: { title: string; children: 
 export function AuthPlaceholder({ mode }: { mode: "login" | "signup" }) {
   const isLogin = mode === "login";
   return (
-    <PlaceholderPage title={isLogin ? "Welcome back" : "Create your Majaa account"}>
+    <PlaceholderPage title={isLogin ? "Welcome back" : "Create your MajaaBooth account"}>
       <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
         {!isLogin && (<div><label className="label" htmlFor="n">Business name</label><input id="n" className="field mt-2" /></div>)}
         <div><label className="label" htmlFor="e">Email</label><input id="e" type="email" className="field mt-2" /></div>

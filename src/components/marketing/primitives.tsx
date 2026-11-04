@@ -1,12 +1,32 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
+import { BRAND_NAME } from "@/data/marketing";
 import { useLiteMotion } from "./use-landing-motion";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Offset for in-page nav jumps (fixed header + safe area). Use on `id` section targets. */
 export const landingAnchorClass =
-  "scroll-mt-[calc(env(safe-area-inset-top,0px)+6.25rem)]";
+  "scroll-mt-[calc(env(safe-area-inset-top,0px)+8rem)]";
+
+/** Space below the nav when jumping to a section (headings sit slightly lower in view). */
+const LANDING_SCROLL_GAP_PX = 40;
+
+/** Bottom edge of the fixed landing header (nav pill + top padding). */
+export function getLandingNavOffset(gapPx = LANDING_SCROLL_GAP_PX) {
+  if (typeof document === "undefined") return 112;
+  const header = document.querySelector("header");
+  if (!header) return 112;
+  return Math.ceil(header.getBoundingClientRect().bottom) + gapPx;
+}
+
+export function scrollToId(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const offset = getLandingNavOffset();
+  const top = el.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+}
 
 export const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -81,7 +101,9 @@ export function Logo({ className = "", showWordmark = true }: { className?: stri
         decoding="async"
         className="h-14 w-14 shrink-0 object-contain"
       />
-      {showWordmark ? <span className="text-2xl font-bold tracking-tight">Majaa</span> : null}
+      {showWordmark ? (
+        <span className="text-lg font-bold tracking-tight sm:text-xl">{BRAND_NAME}</span>
+      ) : null}
     </span>
   );
 }

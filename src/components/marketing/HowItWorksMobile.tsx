@@ -31,7 +31,6 @@ const pillars: {
   },
 ];
 
-const N = pillars.length;
 const SPRING = { type: "spring" as const, stiffness: 320, damping: 32, mass: 0.85 };
 
 /** Which step is closest to the focal line while scrolling. */
@@ -122,14 +121,6 @@ function StepCard({
             <Icon className={cn("h-6 w-6", isActive ? "text-primary-glow" : "text-muted-foreground")} />
           </motion.span>
           <div className="min-w-0">
-            <p
-              className={cn(
-                "text-xs font-semibold uppercase tracking-wide",
-                isActive ? "text-primary-glow" : "text-muted-foreground",
-              )}
-            >
-              Step {index + 1} of {N}
-            </p>
             <h3 className={cn("text-xl font-semibold leading-tight", !isActive && "text-muted-foreground")}>
               {title}
             </h3>
@@ -219,17 +210,19 @@ export function HowItWorksMobile() {
   const reduce = useReducedMotion();
 
   return (
-    <section id="how-it-works" className={`py-16 sm:py-20 lg:hidden ${landingAnchorClass}`}>
+    <section className="py-16 sm:py-20 lg:hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeading
-          eyebrow="How it works"
-          title={
-            <>
-              Snap at the event. <span className="glow-text">Share in seconds.</span>
-            </>
-          }
-          sub="Three simple parts that work together, so you run the booth and your guests get their photos."
-        />
+        <div id="how-it-works" className={landingAnchorClass}>
+          <SectionHeading
+            eyebrow="How it works"
+            title={
+              <>
+                Snap at the event. <span className="glow-text">Share in seconds.</span>
+              </>
+            }
+            sub="Three simple parts that work together, so you run the booth and your guests get their photos."
+          />
+        </div>
         {reduce ? <StaticList /> : <ScrollHighlightSteps />}
         <p className="mt-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <Cloud className="h-4 w-4 text-primary-glow" />

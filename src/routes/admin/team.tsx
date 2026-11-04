@@ -61,7 +61,7 @@ function AdminTeamPage() {
   return (
     <DashboardLayout variant="admin" nav={adminNav} title="Superadmin team" breadcrumb="Access control">
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        Search people who have signed in to Majaa (or appear on an organization). Grant superadmin to open the admin console
+        Search people who have signed in to MajaaBooth (or appear on an organization). Grant superadmin to open the admin console
         and control API. Users must sign in with a verified email before access applies.
       </p>
 

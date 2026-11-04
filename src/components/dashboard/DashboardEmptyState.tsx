@@ -9,7 +9,7 @@ export function DashboardEmptyState({ userName }: { userName?: string }) {
         <Sparkles className="h-7 w-7" />
       </div>
       <h2 className="text-xl font-semibold tracking-tight">
-        {userName ? `Welcome, ${userName.split(" ")[0]}` : "Welcome to Majaa"}
+        {userName ? `Welcome, ${userName.split(" ")[0]}` : "Welcome to MajaaBooth"}
       </h2>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
         Your workspace is ready. Add your cloud and AI keys under Settings, then open each machine to customize credentials

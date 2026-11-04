@@ -20,15 +20,8 @@ const cardConfig: Record<
     tone: "orchid",
     statBoost: true,
   },
-  "Print Integration": {
-    placement: "lg:col-start-2 lg:row-start-3 lg:row-span-2",
-    tier: "stat",
-    tone: "mauve",
-    statBoost: true,
-  },
-  "Layout Designer": { placement: "lg:col-start-2 lg:row-start-5 lg:row-span-2", tier: "double", tone: "amethyst" },
-  "AI Photobooth": { placement: "lg:col-start-3 lg:row-start-1 lg:row-span-3", tier: "column", tone: "fuchsia" },
-  "Device Management": { placement: "lg:col-start-3 lg:row-start-4 lg:row-span-3", tier: "column", tone: "midnight" },
+  "Layout Designer": { placement: "lg:col-start-2 lg:row-start-3 lg:row-span-4", tier: "double", tone: "amethyst" },
+  "AI Photobooth": { placement: "lg:col-start-3 lg:row-start-1 lg:row-span-3", tier: "double", tone: "fuchsia" },
 };
 
 const AI_STYLE_LOOK: { chip: string; portrait: string }[] = [
@@ -107,7 +100,7 @@ export function FeatureBentoGrid() {
     "relative mt-8 overflow-hidden rounded-[1.75rem] border border-border/60 bg-[oklch(0.13_0.045_300/92%)] p-3 shadow-[var(--shadow-glass)] sm:mt-10 sm:p-5 md:bg-[oklch(0.13_0.045_300/75%)] md:backdrop-blur-xl lg:mt-12 lg:p-4";
 
   const cardsGrid = (
-    <div className="relative grid grid-cols-1 gap-2.5 lg:h-[860px] lg:grid-cols-3 lg:grid-rows-[repeat(6,minmax(0,1fr))] lg:gap-2.5">
+    <div className="relative grid grid-cols-1 gap-2.5 lg:h-[720px] lg:grid-cols-3 lg:grid-rows-[repeat(6,minmax(0,1fr))] lg:gap-2.5">
       {features.map((f) => {
         const cfg = cardConfig[f.title];
         if (!cfg) return null;
@@ -170,22 +163,34 @@ export function FeatureBentoGrid() {
           </motion.article>
         );
       })}
+      <div className="flex min-h-[160px] flex-col justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/[0.12] via-primary/[0.05] to-transparent px-5 py-7 sm:px-6 lg:col-start-3 lg:row-start-4 lg:row-span-3 lg:h-full lg:min-h-0 lg:rounded-2xl lg:border-primary/25 lg:px-7 lg:py-10">
+        <p className="text-left text-[1.75rem] font-bold leading-[1.1] tracking-[-0.035em] sm:text-3xl lg:text-[2.35rem] lg:leading-[1.06] xl:text-[2.65rem]">
+          Built by locals,
+          <br />
+          for locals.
+        </p>
+        <p className="mt-4 max-w-[18rem] text-left text-sm leading-snug text-muted-foreground sm:text-base lg:mt-5">
+          Malaysia&apos;s first homegrown photo booth software.
+        </p>
+      </div>
     </div>
   );
 
   return (
-    <section id="features" className={`landing-section relative py-20 sm:py-24 lg:py-28 ${landingAnchorClass}`}>
+    <section className="landing-section relative pt-16 pb-20 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
       <div className="pointer-events-none absolute inset-x-0 top-24 h-[560px] bg-gradient-to-b from-primary/10 to-transparent" />
-      <div className="relative mx-auto mt-10 max-w-7xl px-4 sm:px-6">
-        <SectionHeading
+      <div className="relative mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+        <div id="features" className={landingAnchorClass}>
+          <SectionHeading
           eyebrow="Features"
           title={
             <>
               Everything Your <span className="glow-text">Booth</span> Needs.
             </>
           }
-          sub="One canvas — booth app, AI, cloud, and dashboard previews looping live."
-        />
+          sub="Capture, AI, cloud galleries, and custom layouts — in one platform."
+          />
+        </div>
 
         {lite ? (
           <motion.div
@@ -331,44 +336,47 @@ function BoothGuestFigure({ className = "" }: { className?: string }) {
 function PhotoBoothPreview({ insetClass }: { insetClass: string }) {
   const reduce = useLiteMotion();
   return (
-    <MiniApp label="Majaa Booth · Live view" className="h-full" insetClass={insetClass}>
-      <div className="relative h-full min-h-[100px] overflow-hidden rounded-lg border border-primary/25 bg-gradient-to-br from-[#1E0B38] via-[#2E1065] to-[#120722] lg:min-h-0">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,oklch(0.72_0.18_306/35%),transparent_55%)]" />
-        <div className="absolute inset-3 rounded-lg border-2 border-dashed border-[#C084FC]/45" />
-        <div className="pointer-events-none absolute inset-3 flex items-end justify-center pb-14">
-          <motion.div
-            className="relative"
-            animate={reduce ? undefined : { y: [0, -3, 0], scale: [1, 1.02, 1] }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <div className="absolute -inset-4 rounded-full bg-[#9333EA]/25 blur-xl" />
-            <BoothGuestFigure className="relative h-[4.5rem] w-[3.75rem] drop-shadow-[0_8px_20px_oklch(0.56_0.25_302/45%)] sm:h-20 sm:w-[4.25rem]" />
-          </motion.div>
-        </div>
+    <MiniApp label="MajaaBooth · Live view" className="h-full" insetClass={insetClass}>
+      <div className="relative flex h-full min-h-[100px] flex-col overflow-hidden rounded-lg border border-primary/25 bg-gradient-to-br from-[#1E0B38] via-[#2E1065] to-[#120722] p-3 lg:min-h-0">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,oklch(0.72_0.18_306/35%),transparent_55%)]" />
         <motion.div
-          className="absolute inset-0 bg-gradient-to-br from-[#F0ABFC]/90 via-white/75 to-[#C084FC]/40"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#F0ABFC]/90 via-white/75 to-[#C084FC]/40"
           animate={reduce ? undefined : { opacity: [0, 0, 0.9, 0] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", times: [0, 0.72, 0.78, 1] }}
         />
-        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">
-          {[1, 2, 3].map((n, i) => (
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border-2 border-dashed border-[#C084FC]/45 px-2 pb-2 pt-2">
+          <div className="flex shrink-0 justify-end">
             <motion.span
-              key={n}
-              className={`grid h-9 w-9 place-items-center rounded-full border text-xs font-bold shadow-[0_0_14px_oklch(0.56_0.25_302/40%)] ${PHOTO_COUNTDOWN[i]}`}
-              animate={reduce ? undefined : { scale: [1, 1, 1.15, 1], opacity: [0.35, 0.35, 1, 0.35] }}
-              transition={{ duration: 4, repeat: Infinity, delay: i * 0.15, times: [0, 0.55, 0.72, 1] }}
+              className="rounded-full border border-[#C084FC]/40 bg-[#9333EA]/30 px-2 py-0.5 text-[8px] text-[#F5D0FE]"
+              animate={reduce ? undefined : { opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
             >
-              {n}
+              Canon R50
             </motion.span>
-          ))}
+          </div>
+          <div className="flex min-h-0 flex-1 items-end justify-center pb-1 pt-2">
+            <motion.div
+              className="relative"
+              animate={reduce ? undefined : { y: [0, -3, 0], scale: [1, 1.02, 1] }}
+              transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <div className="absolute -inset-3 rounded-full bg-[#9333EA]/25 blur-lg" />
+              <BoothGuestFigure className="relative h-[3.75rem] w-[3.1rem] drop-shadow-[0_6px_16px_oklch(0.56_0.25_302/40%)] sm:h-[4.25rem] sm:w-[3.5rem]" />
+            </motion.div>
+          </div>
+          <div className="flex shrink-0 justify-center gap-1.5 pt-1">
+            {[1, 2, 3].map((n, i) => (
+              <motion.span
+                key={n}
+                className={`grid h-8 w-8 place-items-center rounded-full border text-[11px] font-bold shadow-[0_0_12px_oklch(0.56_0.25_302/35%)] sm:h-9 sm:w-9 sm:text-xs ${PHOTO_COUNTDOWN[i]}`}
+                animate={reduce ? undefined : { scale: [1, 1, 1.12, 1], opacity: [0.35, 0.35, 1, 0.35] }}
+                transition={{ duration: 4, repeat: Infinity, delay: i * 0.15, times: [0, 0.55, 0.72, 1] }}
+              >
+                {n}
+              </motion.span>
+            ))}
+          </div>
         </div>
-        <motion.div
-          className="absolute right-3 top-3 rounded-full border border-[#C084FC]/40 bg-[#9333EA]/30 px-2 py-0.5 text-[8px] text-[#F5D0FE]"
-          animate={reduce ? undefined : { opacity: [0.5, 1, 0.5] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        >
-          Canon R50
-        </motion.div>
       </div>
     </MiniApp>
   );
@@ -438,8 +446,8 @@ function AiPhotoboothPreview({ insetClass }: { insetClass: string }) {
 
   return (
     <MiniApp label="AI · Guest screen" className="h-full w-full" insetClass={insetClass}>
-      <div className="flex h-full min-h-[200px] flex-col items-center gap-2.5 lg:min-h-0 lg:gap-3">
-        <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex h-full min-h-[200px] flex-col items-center gap-2 lg:min-h-0 lg:gap-2">
+        <div className="flex flex-wrap justify-center gap-1.5">
           {styles.map((s, i) => {
             const look = AI_STYLE_LOOK[i];
             return (
@@ -460,37 +468,34 @@ function AiPhotoboothPreview({ insetClass }: { insetClass: string }) {
             );
           })}
         </div>
-        <div className="relative mx-auto aspect-[9/16] w-full max-w-[140px] flex-1 overflow-hidden rounded-xl border border-[#C084FC]/30 bg-[#120722] sm:max-w-[160px] lg:max-h-full lg:min-h-0">
-          <div className="absolute inset-0 bg-gradient-to-b from-[#9333EA]/25 via-[#1E0B38] to-[#F472B6]/20" />
-          <motion.div
-            key={active}
-            initial={reduce ? false : { opacity: 0.4, scale: 1.05 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, ease: EASE }}
-            className={`absolute inset-x-3 top-10 bottom-14 overflow-hidden rounded-lg bg-gradient-to-br shadow-[inset_0_0_20px_oklch(1_0_0/15%)] ${AI_STYLE_LOOK[active].portrait}`}
-          >
+        <div className="relative mx-auto flex aspect-[9/16] w-full max-w-[140px] flex-1 flex-col overflow-hidden rounded-xl border border-[#C084FC]/30 bg-gradient-to-b from-[#9333EA]/25 via-[#1E0B38] to-[#F472B6]/20 sm:max-w-[160px] lg:max-h-[130px] lg:max-w-[84px] lg:flex-none">
+          <div className="flex min-h-0 flex-1 flex-col p-2">
             <motion.div
-              className="absolute inset-0 bg-gradient-to-b from-transparent via-[#F0ABFC]/45 to-transparent"
-              animate={reduce ? undefined : { y: ["-120%", "120%"] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
-            />
-          </motion.div>
-          <motion.div
-            className="absolute right-2 top-4 z-10 rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-[11px] backdrop-blur-sm sm:text-xs"
-            animate={reduce ? undefined : { y: [0, -5, 0] }}
-            transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <span className="text-muted-foreground">AI renders </span>
-            <span className="bg-gradient-to-r from-[#C084FC] to-[#F472B6] bg-clip-text font-semibold text-transparent">+342</span>
-          </motion.div>
-          <div className="absolute bottom-3 left-0 right-0 px-3">
-            <motion.p
-              className="rounded-full border border-[#C084FC]/35 bg-[#9333EA]/25 py-2 text-center text-[11px] font-medium text-[#F5D0FE] backdrop-blur-sm sm:text-xs"
-              animate={reduce ? undefined : { opacity: [0.55, 1, 0.55] }}
-              transition={{ duration: 1.8, repeat: Infinity }}
+              key={active}
+              initial={reduce ? false : { opacity: 0.5, scale: 1.03 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, ease: EASE }}
+              className={`relative min-h-0 flex-1 overflow-hidden rounded-lg bg-gradient-to-br shadow-[inset_0_0_16px_oklch(1_0_0/12%)] ${AI_STYLE_LOOK[active].portrait}`}
             >
-              Generating {styles[active]} portrait…
-            </motion.p>
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-b from-transparent via-[#F0ABFC]/40 to-transparent"
+                animate={reduce ? undefined : { y: ["-120%", "120%"] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
+              />
+            </motion.div>
+            <div className="mt-1.5 shrink-0 space-y-1">
+              <p className="text-center text-[10px] leading-tight sm:text-[11px]">
+                <span className="text-muted-foreground">AI renders </span>
+                <span className="font-semibold text-primary-glow">+342</span>
+              </p>
+              <motion.p
+                className="rounded-md border border-[#C084FC]/35 bg-[#9333EA]/25 px-1.5 py-1 text-center text-[9px] font-medium leading-tight text-[#F5D0FE] sm:text-[10px]"
+                animate={reduce ? undefined : { opacity: [0.65, 1, 0.65] }}
+                transition={{ duration: 1.8, repeat: Infinity }}
+              >
+                {styles[active]} portrait…
+              </motion.p>
+            </div>
           </div>
         </div>
       </div>

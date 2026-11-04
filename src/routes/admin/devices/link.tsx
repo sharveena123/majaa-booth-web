@@ -51,7 +51,7 @@ function LinkDevicePage() {
 
       <div className="glass max-w-lg rounded-2xl p-5">
         <p className="text-sm text-muted-foreground">
-          Enter the six-digit code from the booth&apos;s <strong>Activate Majaa Booth</strong> screen. The booth unlocks
+          Enter the six-digit code from the booth&apos;s <strong>Activate MajaaBooth</strong> screen. The booth unlocks
           within a few seconds. Assign an organization, label, or subscriber email on the device page afterward.
           {isMockApi && (
             <>

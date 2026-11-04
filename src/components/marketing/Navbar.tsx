@@ -3,13 +3,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { navLinks } from "@/data/marketing";
-import { Logo } from "./primitives";
+import { Logo, scrollToId } from "./primitives";
 
-export function scrollToId(id: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-}
+export { scrollToId };
 
 export function scrollToTop() {
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -53,7 +49,7 @@ export function Navbar() {
             : "border-transparent bg-transparent"
         }`}
       >
-        <Link to="/" aria-label="Majaa home" onClick={onLogoClick}>
+        <Link to="/" aria-label="MajaaBooth home" onClick={onLogoClick}>
           <Logo />
         </Link>
         <ul className="hidden items-center gap-8 md:flex">

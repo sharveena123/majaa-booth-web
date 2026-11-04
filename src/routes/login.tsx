@@ -25,8 +25,8 @@ export const Route = createFileRoute("/login")({
   validateSearch: (search) => searchSchema.parse(search),
   head: () => ({
     meta: [
-      { title: "Sign In — Majaa" },
-      { name: "description", content: "Sign in to your Majaa photo booth business account." },
+      { title: "Sign In — MajaaBooth" },
+      { name: "description", content: "Sign in to your MajaaBooth photo booth business account." },
     ],
   }),
   component: LoginPage,

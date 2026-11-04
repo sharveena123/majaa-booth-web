@@ -111,7 +111,7 @@ function SettingsPage() {
         <section className="glass rounded-2xl p-5 lg:col-span-2">
           <h2 className="text-sm font-semibold">Organization cloud & AI (defaults)</h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Every booth linked to {org?.name ?? "your organization"} uses these credentials automatically. Majaa support
+            Every booth linked to {org?.name ?? "your organization"} uses these credentials automatically. MajaaBooth support
             sees the same configuration in the admin dashboard. To use different keys on one booth, open that machine and
             set an override there.
           </p>
