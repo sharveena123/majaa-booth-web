@@ -41,7 +41,7 @@ function MachinesPage() {
   }, [data, search, statusFilter]);
 
   return (
-    <DashboardLayout variant="subscriber" nav={subscriberNav} title="Machines" breadcrumb="Authorized devices (read-only)">
+    <DashboardLayout variant="subscriber" nav={subscriberNav} title="Machines" breadcrumb="Your linked booths — edit labels on each machine page">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <Input
           placeholder="Search machines…"
@@ -93,7 +93,7 @@ function MachinesPage() {
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground">{d.id}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <ConnectivityBadge status={conn} />
+                      <ConnectivityBadge status={conn} lastOnlineAt={d.lastOnlineAt} />
                       <LockBadge locked={d.locked} />
                     </div>
                     {features ? <p className="mt-2 text-xs text-muted-foreground">{features}</p> : null}
@@ -142,7 +142,7 @@ function MachinesPage() {
                           <p className="text-xs text-muted-foreground">{d.id}</p>
                         </td>
                         <td className="px-5 py-3">
-                          <ConnectivityBadge status={conn} />
+                          <ConnectivityBadge status={conn} lastOnlineAt={d.lastOnlineAt} />
                         </td>
                         <td className="px-5 py-3">
                           <LockBadge locked={d.locked} />

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Sparkles, Trash2 } from "lucide-react";
 import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
+import { GalleryShareLinksForm } from "@/components/admin/GalleryShareLinksForm";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useAuth } from "@/contexts/auth-context";
@@ -62,6 +63,16 @@ function SettingsPage() {
     onError: onConfigError,
   });
 
+  const saveGalleryLinks = useMutation({
+    mutationFn: (values: { galleryShareWebsiteUrl: string; galleryShareWhatsappUrl: string }) =>
+      api.patchOrganizationProfile(orgId, values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["organization", orgId] });
+      toast.success("Guest gallery links saved. Booths pick this up on check-in and refresh hub.json on the next upload.");
+    },
+    onError: onConfigError,
+  });
+
   const saveAi = useMutation({
     mutationFn: (values: AiConfigInput) => api.saveAiConfig(orgId, values),
     onSuccess: () => {
@@ -106,6 +117,22 @@ function SettingsPage() {
             <Row label="Machine allowance" value={org ? String(org.machineAllowance) : "—"} />
             <Row label="Status" value={org?.subscriptionStatus ?? "—"} />
           </dl>
+        </section>
+
+        <section className="glass rounded-2xl p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold">Guest session page links</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            Optional buttons next to the event title when guests open a session QR — website and WhatsApp. Leave blank to hide.
+          </p>
+          <div className="mt-4 max-w-lg">
+            <GalleryShareLinksForm
+              key={`${org?.galleryShareWebsiteUrl ?? ""}|${org?.galleryShareWhatsappUrl ?? ""}`}
+              websiteUrl={org?.galleryShareWebsiteUrl ?? ""}
+              whatsappUrl={org?.galleryShareWhatsappUrl ?? ""}
+              saving={saveGalleryLinks.isPending}
+              onSave={(v) => saveGalleryLinks.mutateAsync(v)}
+            />
+          </div>
         </section>
 
         <section className="glass rounded-2xl p-5 lg:col-span-2">

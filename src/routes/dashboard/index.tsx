@@ -76,7 +76,7 @@ function DashboardOverviewPage() {
                       <Link to="/dashboard/machines/$id" params={{ id: m.id }} className="text-sm font-medium hover:text-primary-glow">
                         {m.name}
                       </Link>
-                      <ConnectivityBadge status={m.connectivity} />
+                      <ConnectivityBadge status={m.connectivity} lastOnlineAt={m.lastOnlineAt} />
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <LockBadge locked={m.locked} />

@@ -86,6 +86,10 @@ export const httpApi: MajaaApi = {
   updateOrganization: (id, patch: Partial<Organization>) =>
     request<Organization>("PATCH", `/v1/admin/organizations/${enc(id)}`, patch),
 
+  /** Subscriber-safe org fields (gallery share links). */
+  patchOrganizationProfile: (orgId, patch: Pick<Organization, "galleryShareWebsiteUrl" | "galleryShareWhatsappUrl">) =>
+    request<Organization>("PATCH", `/v1/orgs/${enc(orgId)}`, patch),
+
   deleteOrganization: (id) => request<void>("DELETE", `/v1/admin/organizations/${enc(id)}`),
 
   getCloudConfig: (orgId) => get<CloudConfigPublic>(`/v1/orgs/${enc(orgId)}/cloud`),
@@ -99,6 +103,9 @@ export const httpApi: MajaaApi = {
     request<AiConfigPublic>("PUT", `/v1/orgs/${enc(orgId)}/ai`, input),
 
   getDeviceConfig: (deviceId) => get<DeviceConfigSummary>(`/v1/admin/devices/${enc(deviceId)}/config`),
+
+  getOrgDeviceConfig: (orgId, deviceId) =>
+    get<DeviceConfigSummary>(`/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}/config`),
 
   saveDeviceCloudConfig: (deviceId, input: CloudConfigInput) =>
     request<CloudConfigPublic>("PUT", `/v1/admin/devices/${enc(deviceId)}/cloud`, input),
@@ -140,6 +147,9 @@ export const httpApi: MajaaApi = {
     }),
 
   updateDevice: (id, patch: DevicePatch) => request<Device>("PATCH", `/v1/admin/devices/${enc(id)}`, patch),
+
+  updateOrgDevice: (orgId, deviceId, patch: Pick<DevicePatch, "name">) =>
+    request<Device>("PATCH", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}`, patch),
 
   replaceDevice: (id, input: ReplaceDeviceInput) =>
     request<Device>("POST", `/v1/admin/devices/${enc(id)}/replace`, input),

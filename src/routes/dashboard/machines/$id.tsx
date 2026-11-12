@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
+import { useState } from "react";
+import { ConfigSourceBadge } from "@/components/admin/ConfigSourceBadge";
 import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
@@ -9,9 +11,12 @@ import { useOrganizationId } from "@/hooks/use-org-id";
 import { api, isRealApi } from "@/lib/api/client";
 import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
-import type { AiConfigInput, CloudConfigInput, ConfigSource } from "@/lib/api/types";
+import type { AiConfigInput, CloudConfigInput } from "@/lib/api/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LoadingFade } from "@/components/ui/LoadingFade";
 import { toast } from "sonner";
+import type { DevicePatch } from "@/lib/api/types";
 
 export const Route = createFileRoute("/dashboard/machines/$id")({
   component: MachineDetailPage,
@@ -22,6 +27,7 @@ function MachineDetailPage() {
   const { id } = Route.useParams();
   const orgId = useOrganizationId();
   const qc = useQueryClient();
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["machine", id, orgId],
@@ -68,7 +74,20 @@ function MachineDetailPage() {
     onError,
   });
 
+  const updateLabel = useMutation({
+    mutationFn: (patch: Pick<DevicePatch, "name">) => api.updateOrgDevice(orgId, id, patch),
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: ["machine", id, orgId] });
+      qc.invalidateQueries({ queryKey: ["machines", orgId] });
+      qc.invalidateQueries({ queryKey: ["dashboard-metrics", orgId] });
+      setNameDraft(null);
+      toast.success("Machine label saved. The booth shows it after the next licence check.");
+    },
+    onError,
+  });
+
   const conn = data ? deviceConnectivity(data.lastOnlineAt) : "offline";
+  const displayName = nameDraft ?? data?.name ?? "";
 
   return (
     <DashboardLayout
@@ -83,8 +102,33 @@ function MachineDetailPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="glass rounded-2xl p-5">
             <div className="flex flex-wrap gap-2">
-              <ConnectivityBadge status={conn} />
+              <ConnectivityBadge status={conn} lastOnlineAt={data.lastOnlineAt} />
               <LockBadge locked={data.locked} />
+            </div>
+            <div className="mt-5 border-t border-border pt-5">
+              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Machine label</label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Shown in MajaaBooth and in App settings → Licence on this booth.
+              </p>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <Input
+                  value={displayName}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  className="bg-background/60"
+                  placeholder="e.g. Mid Valley · Unit 2"
+                />
+                <Button
+                  variant="secondary"
+                  disabled={
+                    !displayName.trim() ||
+                    displayName.trim() === data.name ||
+                    updateLabel.isPending
+                  }
+                  onClick={() => updateLabel.mutate({ name: displayName.trim() })}
+                >
+                  Save label
+                </Button>
+              </div>
             </div>
             <dl className="mt-4 space-y-3 text-sm">
               <Row label="Device ID" value={data.id} />
@@ -110,36 +154,32 @@ function MachineDetailPage() {
             </p>
             <div className="mt-5 grid gap-6 lg:grid-cols-2">
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  R2 bucket <SourceBadge source={config?.cloud.source} />
+                <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
+                  R2 bucket
+                  <ConfigSourceBadge source={config?.cloud.source} configured={config?.cloud.configured} />
                 </h3>
                 <CloudConfigForm
-                  current={config?.cloud.source === "device" ? config.cloud : { configured: false }}
+                  current={config?.cloud.configured ? config.cloud : undefined}
+                  source={config?.cloud.source}
                   saving={saveCloud.isPending || clearCloud.isPending}
                   onSave={(v) => saveCloud.mutateAsync(v)}
-                  onClear={() => clearCloud.mutate()}
+                  onClear={config?.cloud.source === "device" ? () => clearCloud.mutate() : undefined}
                   clearLabel="Use organization default"
                 />
-                {config?.cloud.source === "organization" && config.cloud.configured && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Using organization bucket {config.cloud.bucketName}. Save here to override for this machine only.
-                  </p>
-                )}
               </div>
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  Workers AI <SourceBadge source={config?.ai.source} />
+                <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
+                  Workers AI
+                  <ConfigSourceBadge source={config?.ai.source} configured={config?.ai.configured} />
                 </h3>
                 <AiConfigForm
-                  current={config?.ai.source === "device" ? config.ai : { configured: false }}
+                  current={config?.ai.configured ? config.ai : undefined}
+                  source={config?.ai.source}
                   saving={saveAi.isPending || clearAi.isPending}
                   onSave={(v) => saveAi.mutateAsync(v)}
-                  onClear={() => clearAi.mutate()}
+                  onClear={config?.ai.source === "device" ? () => clearAi.mutate() : undefined}
                   clearLabel="Use organization default"
                 />
-                {config?.ai.source === "organization" && config.ai.configured && (
-                  <p className="mt-3 text-xs text-muted-foreground">Using organization AI settings. Save here to override.</p>
-                )}
               </div>
             </div>
           </section>
@@ -148,12 +188,6 @@ function MachineDetailPage() {
       </LoadingFade>
     </DashboardLayout>
   );
-}
-
-function SourceBadge({ source }: { source: ConfigSource | undefined }) {
-  if (!source || source === "none") return <span className="text-xs font-normal text-muted-foreground">· not set</span>;
-  if (source === "organization") return <span className="text-xs font-normal text-primary-glow">· organization</span>;
-  return <span className="text-xs font-normal text-amber-200/90">· this machine</span>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

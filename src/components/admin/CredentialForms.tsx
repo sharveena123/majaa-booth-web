@@ -4,29 +4,34 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AiConfigInput, AiConfigPublic, CloudConfigInput, CloudConfigPublic } from "@/lib/api/types";
+import type { AiConfigInput, AiConfigPublic, CloudConfigInput, CloudConfigPublic, ConfigSource } from "@/lib/api/types";
 
 /** R2 bucket credentials. Secret fields may be left blank on update to keep what is stored. */
 export function CloudConfigForm({
   current,
+  source,
   saving,
   onSave,
   onClear,
   clearLabel = "Remove",
 }: {
   current: CloudConfigPublic | undefined;
+  source?: ConfigSource;
   saving: boolean;
   onSave: (values: CloudConfigInput) => Promise<unknown>;
   onClear?: (() => void) | undefined;
   clearLabel?: string;
 }) {
   const configured = !!current?.configured;
+  const inherited = configured && source === "organization";
+  const deviceOverride = configured && source === "device";
+
   const schema = z.object({
-    accountOrEndpoint: configured ? z.string() : z.string().trim().min(3, "Required"),
+    accountOrEndpoint: deviceOverride ? z.string() : z.string().trim().min(3, "Required"),
     bucketName: z.string().trim().min(1, "Required"),
-    accessKeyId: configured ? z.string() : z.string().trim().min(1, "Required"),
-    secretAccessKey: configured ? z.string() : z.string().trim().min(1, "Required"),
-    publicGalleryDomain: z.string().trim().min(3, "Required"),
+    accessKeyId: deviceOverride ? z.string() : z.string().trim().min(1, "Required"),
+    secretAccessKey: deviceOverride ? z.string() : z.string().trim().min(1, "Required"),
+    publicGalleryDomain: z.string().trim().optional(),
   });
   const form = useForm<CloudConfigInput>({
     resolver: zodResolver(schema),
@@ -44,43 +49,89 @@ export function CloudConfigForm({
   }, [current?.bucketName, current?.publicGalleryDomain, current?.updatedAt, form]);
 
   const errors = form.formState.errors;
-  const keep = configured ? "Leave blank to keep the saved value" : undefined;
+  const keep = deviceOverride ? "Leave blank to keep the saved value" : undefined;
 
   return (
     <form className="space-y-4" onSubmit={form.handleSubmit((values) => onSave(values))}>
-      {configured && (
+      {inherited && (
+        <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+          <span className="font-semibold text-emerald-200">Linked to organization R2</span>
+          <span className="mt-1 block text-xs font-normal text-emerald-100/80">
+            Bucket <strong className="font-mono">{current?.bucketName}</strong>
+            {current?.publicGalleryDomain ? (
+              <>
+                {" "}
+                · R2 fallback <strong className="font-mono">{current.publicGalleryDomain}</strong>
+              </>
+            ) : (
+              <span className="mt-1 block text-xs font-normal text-emerald-100/70">Guest QRs use majaabooth.my</span>
+            )}
+            {current?.endpointHint && (
+              <>
+                {" "}
+                · account <strong className="font-mono">{current.endpointHint}</strong>
+              </>
+            )}
+            {current?.accessKeyHint && (
+              <>
+                {" "}
+                · key {current.accessKeyHint}
+              </>
+            )}
+          </span>
+        </p>
+      )}
+      {deviceOverride && (
         <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary-glow">
-          Configured ✓
+          Configured on this machine ✓
           <span className="ml-2 font-normal text-muted-foreground">
             Bucket {current?.bucketName} · account {current?.endpointHint}
             {current?.accessKeyHint && ` · key ${current.accessKeyHint}`}
           </span>
         </p>
       )}
-      <FormField label="Cloudflare account ID or R2 endpoint" error={errors.accountOrEndpoint?.message} hint={keep}>
+      <FormField
+        label="Cloudflare account ID or R2 endpoint"
+        error={errors.accountOrEndpoint?.message}
+        hint={inherited ? "Optional until you save a booth-only override" : keep}
+      >
         <Input
           className="bg-background/60"
-          placeholder="https://<account>.r2.cloudflarestorage.com"
+          placeholder={inherited ? current?.endpointHint ?? "https://<account>.r2.cloudflarestorage.com" : "https://<account>.r2.cloudflarestorage.com"}
+          readOnly={false}
           {...form.register("accountOrEndpoint")}
         />
       </FormField>
-      <FormField label="Bucket name" error={errors.bucketName?.message}>
-        <Input className="bg-background/60" {...form.register("bucketName")} />
+      <FormField label="Bucket name" error={errors.bucketName?.message} hint={inherited ? "From your organization (read-only)" : undefined}>
+        <Input className="bg-background/60" readOnly={inherited} {...form.register("bucketName")} />
       </FormField>
-      <FormField label="Access key ID" error={errors.accessKeyId?.message} hint={keep}>
+      <FormField label="Access key ID" error={errors.accessKeyId?.message} hint={inherited ? "Enter only to set a booth-only override" : keep}>
         <Input className="bg-background/60" type="password" autoComplete="off" {...form.register("accessKeyId")} />
       </FormField>
-      <FormField label="Secret access key" error={errors.secretAccessKey?.message} hint={keep}>
+      <FormField label="Secret access key" error={errors.secretAccessKey?.message} hint={inherited ? "Enter only to set a booth-only override" : keep}>
         <Input className="bg-background/60" type="password" autoComplete="off" {...form.register("secretAccessKey")} />
       </FormField>
-      <FormField label="Public gallery domain" error={errors.publicGalleryDomain?.message}>
-        <Input className="bg-background/60" placeholder="gallery.example.com" {...form.register("publicGalleryDomain")} />
+      <FormField
+        label="R2 public domain (optional)"
+        error={errors.publicGalleryDomain?.message}
+        hint={
+          inherited
+            ? "Optional backup host for static gallery HTML on the bucket. Guest QRs use majaabooth.my."
+            : "Optional. pub-….r2.dev or a bucket custom domain — fallback if majaabooth.my is down."
+        }
+      >
+        <Input
+          className="bg-background/60"
+          placeholder="pub-xxxx.r2.dev (optional)"
+          readOnly={inherited}
+          {...form.register("publicGalleryDomain")}
+        />
       </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving}>
-          Save R2 configuration
+          {inherited ? "Save booth-only R2 override" : "Save R2 configuration"}
         </Button>
-        {configured && onClear && (
+        {deviceOverride && onClear && (
           <Button type="button" variant="ghost" disabled={saving} onClick={onClear}>
             {clearLabel}
           </Button>
@@ -93,35 +144,61 @@ export function CloudConfigForm({
 /** Cloudflare Workers AI token (AI photobooth + lenticular AI). */
 export function AiConfigForm({
   current,
+  source,
   saving,
   onSave,
   onClear,
   clearLabel = "Remove",
 }: {
   current: AiConfigPublic | undefined;
+  source?: ConfigSource;
   saving: boolean;
   onSave: (values: AiConfigInput) => Promise<unknown>;
   onClear?: (() => void) | undefined;
   clearLabel?: string;
 }) {
   const configured = !!current?.configured;
+  const inherited = configured && source === "organization";
+  const deviceOverride = configured && source === "device";
+
   const schema = z.object({
-    accountId: configured ? z.string() : z.string().trim().min(3, "Required"),
-    apiToken: configured ? z.string() : z.string().trim().min(1, "Required"),
+    accountId: deviceOverride ? z.string() : z.string().trim().min(3, "Required"),
+    apiToken: deviceOverride ? z.string() : z.string().trim().min(1, "Required"),
   });
   const form = useForm<AiConfigInput>({ resolver: zodResolver(schema), defaultValues: { accountId: "", apiToken: "" } });
 
   useEffect(() => {
-    form.reset({ accountId: "", apiToken: "" });
-  }, [current?.updatedAt, form]);
+    form.reset({
+      accountId: inherited && current?.accountIdHint ? current.accountIdHint : "",
+      apiToken: "",
+    });
+  }, [current?.accountIdHint, current?.updatedAt, inherited, form]);
 
   const errors = form.formState.errors;
 
   return (
     <form className="space-y-4" onSubmit={form.handleSubmit((values) => onSave(values))}>
-      {configured && (
+      {inherited && (
+        <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+          <span className="font-semibold text-emerald-200">Linked to organization Workers AI</span>
+          <span className="mt-1 block text-xs font-normal text-emerald-100/80">
+            {current?.accountIdHint && (
+              <>
+                Account hint <strong className="font-mono">{current.accountIdHint}</strong>
+              </>
+            )}
+            {current?.tokenHint && (
+              <>
+                {current?.accountIdHint ? " · " : ""}
+                Token {current.tokenHint}
+              </>
+            )}
+          </span>
+        </p>
+      )}
+      {deviceOverride && (
         <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary-glow">
-          Configured ✓
+          Configured on this machine ✓
           <span className="ml-2 font-normal text-muted-foreground">
             Account {current?.accountIdHint}
             {current?.tokenHint && ` · token ${current.tokenHint}`}
@@ -131,22 +208,39 @@ export function AiConfigForm({
       <FormField
         label="Cloudflare account ID"
         error={errors.accountId?.message}
-        hint={configured ? "Leave blank to keep the saved account" : undefined}
+        hint={
+          inherited
+            ? "Hint from organization — replace with full ID only when saving a booth override"
+            : deviceOverride
+              ? "Leave blank to keep the saved account"
+              : undefined
+        }
       >
-        <Input className="bg-background/60" placeholder="32-character account ID" {...form.register("accountId")} />
+        <Input
+          className="bg-background/60"
+          placeholder="32-character account ID"
+          readOnly={inherited}
+          {...form.register("accountId")}
+        />
       </FormField>
       <FormField
         label="Workers AI API token"
         error={errors.apiToken?.message}
-        hint={configured ? "Leave blank to keep the saved token" : "Cloudflare API token with Workers AI Read + Edit"}
+        hint={
+          inherited
+            ? "Enter only to set a booth-only override"
+            : deviceOverride
+              ? "Leave blank to keep the saved token"
+              : "Cloudflare API token with Workers AI Read + Edit"
+        }
       >
         <Input className="bg-background/60" type="password" autoComplete="off" {...form.register("apiToken")} />
       </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving}>
-          Save AI configuration
+          {inherited ? "Save booth-only AI override" : "Save AI configuration"}
         </Button>
-        {configured && onClear && (
+        {deviceOverride && onClear && (
           <Button type="button" variant="ghost" disabled={saving} onClick={onClear}>
             {clearLabel}
           </Button>

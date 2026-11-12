@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
+import { GalleryShareLinksForm } from "@/components/admin/GalleryShareLinksForm";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
 import { api } from "@/lib/api/client";
@@ -221,6 +222,24 @@ function OrganizationDetailPage() {
                 All booths in this organization are currently locked.
               </p>
             )}
+          </div>
+        </section>
+
+        <section className="glass rounded-2xl p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold">Guest session page links</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            Optional website and WhatsApp buttons on guest session share pages. Synced to linked booths via check-in and hub.json.
+          </p>
+          <div className="mt-4 max-w-lg">
+            <GalleryShareLinksForm
+              key={`${org.galleryShareWebsiteUrl ?? ""}|${org.galleryShareWhatsappUrl ?? ""}`}
+              websiteUrl={org.galleryShareWebsiteUrl ?? ""}
+              whatsappUrl={org.galleryShareWhatsappUrl ?? ""}
+              saving={updateMutation.isPending}
+              onSave={async (v) => {
+                await updateMutation.mutateAsync(v);
+              }}
+            />
           </div>
         </section>
 

@@ -52,6 +52,9 @@ export interface Organization {
   featureEntitlements: FeatureEntitlements;
   /** Locks every booth in the organization (non-payment). Past-due / cancelled subscriptions also lock. */
   accountLocked?: boolean;
+  /** Optional buttons on guest session share pages (pushed to booths via hub.json). */
+  galleryShareWebsiteUrl?: string;
+  galleryShareWhatsappUrl?: string;
 }
 
 export interface CloudConfigPublic {
@@ -70,7 +73,8 @@ export interface CloudConfigInput {
   /** Leave blank when updating to keep the stored value. */
   accessKeyId: string;
   secretAccessKey: string;
-  publicGalleryDomain: string;
+  /** Optional R2 public host for static HTML fallback. */
+  publicGalleryDomain?: string;
 }
 
 /** Cloudflare Workers AI credentials (used for AI photobooth and lenticular AI). */
@@ -125,6 +129,8 @@ export interface Device {
   appVersion?: string | null;
   pairingCode?: string;
   recentActivity: { at: string; message: string }[];
+  isController?: boolean;
+  forceCompressionMode?: boolean;
 }
 
 export interface DevicePatch {
@@ -136,6 +142,8 @@ export interface DevicePatch {
   features?: FeatureEntitlements | null;
   /** `null` clears the link. */
   linkedEmail?: string | null;
+  isController?: boolean;
+  forceCompressionMode?: boolean;
 }
 
 export interface Order {
@@ -174,6 +182,7 @@ export interface DashboardMetrics {
     connectivity: DeviceConnectivity;
     locked: boolean;
     aiPhotosGenerated: number;
+    lastOnlineAt: string;
   }[];
 }
 

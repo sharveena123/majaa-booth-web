@@ -10,15 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EventPrefixRouteRouteImport } from './routes/$eventPrefix/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as EventPrefixIndexRouteImport } from './routes/$eventPrefix/index'
+import { Route as EventPrefixOperatorRouteImport } from './routes/$eventPrefix/operator'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminLayoutRouteImport } from './routes/admin/_layout'
 import { Route as AdminTeamRouteImport } from './routes/admin/team'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardLayoutRouteImport } from './routes/dashboard/_layout'
+import { Route as EventPrefixSessionIdIndexRouteImport } from './routes/$eventPrefix/$sessionId/index'
+import { Route as EventPrefixIndexHtmlRouteImport } from './routes/$eventPrefix/index.html'
+import { Route as EventPrefixOperatorHtmlRouteImport } from './routes/$eventPrefix/operator.html'
 import { Route as AdminDevicesIndexRouteImport } from './routes/admin/devices/index'
 import { Route as AdminDevicesIdRouteImport } from './routes/admin/devices/$id'
 import { Route as AdminDevicesLinkRouteImport } from './routes/admin/devices/link'
@@ -30,11 +36,17 @@ import { Route as DashboardOrdersIndexRouteImport } from './routes/dashboard/ord
 import { Route as DashboardOrdersIdRouteImport } from './routes/dashboard/orders/$id'
 import { Route as DashboardRevenueIndexRouteImport } from './routes/dashboard/revenue/index'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
+import { Route as EventPrefixSessionIdIndexHtmlRouteImport } from './routes/$eventPrefix/$sessionId/index.html'
 import { Route as AdminOrganizationsIdCloudRouteImport } from './routes/admin/organizations/$id.cloud'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventPrefixRouteRoute = EventPrefixRouteRouteImport.update({
+  id: '/$eventPrefix',
+  path: '/$eventPrefix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -56,6 +68,16 @@ const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
+} as any)
+const EventPrefixIndexRoute = EventPrefixIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EventPrefixRouteRoute,
+} as any)
+const EventPrefixOperatorRoute = EventPrefixOperatorRouteImport.update({
+  id: '/operator',
+  path: '/operator',
+  getParentRoute: () => EventPrefixRouteRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
@@ -81,6 +103,22 @@ const DashboardLayoutRoute = DashboardLayoutRouteImport.update({
   id: '/dashboard/_layout',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
+} as any)
+const EventPrefixSessionIdIndexRoute =
+  EventPrefixSessionIdIndexRouteImport.update({
+    id: '/$sessionId/',
+    path: '/$sessionId/',
+    getParentRoute: () => EventPrefixRouteRoute,
+  } as any)
+const EventPrefixIndexHtmlRoute = EventPrefixIndexHtmlRouteImport.update({
+  id: '/index/html',
+  path: '/index/html',
+  getParentRoute: () => EventPrefixRouteRoute,
+} as any)
+const EventPrefixOperatorHtmlRoute = EventPrefixOperatorHtmlRouteImport.update({
+  id: '/html',
+  path: '/html',
+  getParentRoute: () => EventPrefixOperatorRoute,
 } as any)
 const AdminDevicesIndexRoute = AdminDevicesIndexRouteImport.update({
   id: '/admin/devices/',
@@ -137,6 +175,12 @@ const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
   path: '/dashboard/settings/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventPrefixSessionIdIndexHtmlRoute =
+  EventPrefixSessionIdIndexHtmlRouteImport.update({
+    id: '/$sessionId/index/html',
+    path: '/$sessionId/index/html',
+    getParentRoute: () => EventPrefixRouteRoute,
+  } as any)
 const AdminOrganizationsIdCloudRoute =
   AdminOrganizationsIdCloudRouteImport.update({
     id: '/cloud',
@@ -146,27 +190,34 @@ const AdminOrganizationsIdCloudRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$eventPrefix': typeof EventPrefixRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/$eventPrefix/operator': typeof EventPrefixOperatorRouteWithChildren
   '/admin': typeof AdminLayoutRoute
   '/admin/team': typeof AdminTeamRoute
   '/dashboard': typeof DashboardLayoutRoute
+  '/$eventPrefix/': typeof EventPrefixIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/$eventPrefix/operator/html': typeof EventPrefixOperatorHtmlRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRouteWithChildren
   '/dashboard/machines/$id': typeof DashboardMachinesIdRoute
   '/dashboard/orders/$id': typeof DashboardOrdersIdRoute
+  '/$eventPrefix/$sessionId/': typeof EventPrefixSessionIdIndexRoute
   '/admin/devices/': typeof AdminDevicesIndexRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
   '/dashboard/machines/': typeof DashboardMachinesIndexRoute
   '/dashboard/orders/': typeof DashboardOrdersIndexRoute
   '/dashboard/revenue/': typeof DashboardRevenueIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/$eventPrefix/index/html': typeof EventPrefixIndexHtmlRoute
   '/admin/organizations/$id/cloud': typeof AdminOrganizationsIdCloudRoute
+  '/$eventPrefix/$sessionId/index/html': typeof EventPrefixSessionIdIndexHtmlRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,72 +225,92 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/$eventPrefix/operator': typeof EventPrefixOperatorRouteWithChildren
   '/admin': typeof AdminIndexRoute
   '/admin/team': typeof AdminTeamRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/$eventPrefix': typeof EventPrefixIndexRoute
+  '/$eventPrefix/operator/html': typeof EventPrefixOperatorHtmlRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRouteWithChildren
   '/dashboard/machines/$id': typeof DashboardMachinesIdRoute
   '/dashboard/orders/$id': typeof DashboardOrdersIdRoute
+  '/$eventPrefix/$sessionId': typeof EventPrefixSessionIdIndexRoute
   '/admin/devices': typeof AdminDevicesIndexRoute
   '/admin/organizations': typeof AdminOrganizationsIndexRoute
   '/dashboard/machines': typeof DashboardMachinesIndexRoute
   '/dashboard/orders': typeof DashboardOrdersIndexRoute
   '/dashboard/revenue': typeof DashboardRevenueIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
+  '/$eventPrefix/index/html': typeof EventPrefixIndexHtmlRoute
   '/admin/organizations/$id/cloud': typeof AdminOrganizationsIdCloudRoute
+  '/$eventPrefix/$sessionId/index/html': typeof EventPrefixSessionIdIndexHtmlRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$eventPrefix': typeof EventPrefixRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/$eventPrefix/operator': typeof EventPrefixOperatorRouteWithChildren
   '/admin/_layout': typeof AdminLayoutRoute
   '/admin/team': typeof AdminTeamRoute
   '/dashboard/_layout': typeof DashboardLayoutRoute
+  '/$eventPrefix/': typeof EventPrefixIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/$eventPrefix/operator/html': typeof EventPrefixOperatorHtmlRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRouteWithChildren
   '/dashboard/machines/$id': typeof DashboardMachinesIdRoute
   '/dashboard/orders/$id': typeof DashboardOrdersIdRoute
+  '/$eventPrefix/$sessionId/': typeof EventPrefixSessionIdIndexRoute
   '/admin/devices/': typeof AdminDevicesIndexRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
   '/dashboard/machines/': typeof DashboardMachinesIndexRoute
   '/dashboard/orders/': typeof DashboardOrdersIndexRoute
   '/dashboard/revenue/': typeof DashboardRevenueIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/$eventPrefix/index/html': typeof EventPrefixIndexHtmlRoute
   '/admin/organizations/$id/cloud': typeof AdminOrganizationsIdCloudRoute
+  '/$eventPrefix/$sessionId/index/html': typeof EventPrefixSessionIdIndexHtmlRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$eventPrefix'
     | '/login'
     | '/privacy'
     | '/signup'
     | '/terms'
+    | '/$eventPrefix/operator'
     | '/admin'
     | '/admin/team'
     | '/dashboard'
+    | '/$eventPrefix/'
     | '/admin/'
     | '/dashboard/'
+    | '/$eventPrefix/operator/html'
     | '/admin/devices/$id'
     | '/admin/devices/link'
     | '/admin/organizations/$id'
     | '/dashboard/machines/$id'
     | '/dashboard/orders/$id'
+    | '/$eventPrefix/$sessionId/'
     | '/admin/devices/'
     | '/admin/organizations/'
     | '/dashboard/machines/'
     | '/dashboard/orders/'
     | '/dashboard/revenue/'
     | '/dashboard/settings/'
+    | '/$eventPrefix/index/html'
     | '/admin/organizations/$id/cloud'
+    | '/$eventPrefix/$sessionId/index/html'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -247,49 +318,63 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/signup'
     | '/terms'
+    | '/$eventPrefix/operator'
     | '/admin'
     | '/admin/team'
     | '/dashboard'
+    | '/$eventPrefix'
+    | '/$eventPrefix/operator/html'
     | '/admin/devices/$id'
     | '/admin/devices/link'
     | '/admin/organizations/$id'
     | '/dashboard/machines/$id'
     | '/dashboard/orders/$id'
+    | '/$eventPrefix/$sessionId'
     | '/admin/devices'
     | '/admin/organizations'
     | '/dashboard/machines'
     | '/dashboard/orders'
     | '/dashboard/revenue'
     | '/dashboard/settings'
+    | '/$eventPrefix/index/html'
     | '/admin/organizations/$id/cloud'
+    | '/$eventPrefix/$sessionId/index/html'
   id:
     | '__root__'
     | '/'
+    | '/$eventPrefix'
     | '/login'
     | '/privacy'
     | '/signup'
     | '/terms'
+    | '/$eventPrefix/operator'
     | '/admin/_layout'
     | '/admin/team'
     | '/dashboard/_layout'
+    | '/$eventPrefix/'
     | '/admin/'
     | '/dashboard/'
+    | '/$eventPrefix/operator/html'
     | '/admin/devices/$id'
     | '/admin/devices/link'
     | '/admin/organizations/$id'
     | '/dashboard/machines/$id'
     | '/dashboard/orders/$id'
+    | '/$eventPrefix/$sessionId/'
     | '/admin/devices/'
     | '/admin/organizations/'
     | '/dashboard/machines/'
     | '/dashboard/orders/'
     | '/dashboard/revenue/'
     | '/dashboard/settings/'
+    | '/$eventPrefix/index/html'
     | '/admin/organizations/$id/cloud'
+    | '/$eventPrefix/$sessionId/index/html'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EventPrefixRouteRoute: typeof EventPrefixRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
@@ -321,6 +406,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$eventPrefix': {
+      id: '/$eventPrefix'
+      path: '/$eventPrefix'
+      fullPath: '/$eventPrefix'
+      preLoaderRoute: typeof EventPrefixRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -348,6 +440,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/$eventPrefix/': {
+      id: '/$eventPrefix/'
+      path: '/'
+      fullPath: '/$eventPrefix/'
+      preLoaderRoute: typeof EventPrefixIndexRouteImport
+      parentRoute: typeof EventPrefixRouteRoute
+    }
+    '/$eventPrefix/operator': {
+      id: '/$eventPrefix/operator'
+      path: '/operator'
+      fullPath: '/$eventPrefix/operator'
+      preLoaderRoute: typeof EventPrefixOperatorRouteImport
+      parentRoute: typeof EventPrefixRouteRoute
     }
     '/admin/': {
       id: '/admin/'
@@ -383,6 +489,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardLayoutRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/$eventPrefix/$sessionId/': {
+      id: '/$eventPrefix/$sessionId/'
+      path: '/$sessionId'
+      fullPath: '/$eventPrefix/$sessionId/'
+      preLoaderRoute: typeof EventPrefixSessionIdIndexRouteImport
+      parentRoute: typeof EventPrefixRouteRoute
+    }
+    '/$eventPrefix/index/html': {
+      id: '/$eventPrefix/index/html'
+      path: '/index/html'
+      fullPath: '/$eventPrefix/index/html'
+      preLoaderRoute: typeof EventPrefixIndexHtmlRouteImport
+      parentRoute: typeof EventPrefixRouteRoute
+    }
+    '/$eventPrefix/operator/html': {
+      id: '/$eventPrefix/operator/html'
+      path: '/html'
+      fullPath: '/$eventPrefix/operator/html'
+      preLoaderRoute: typeof EventPrefixOperatorHtmlRouteImport
+      parentRoute: typeof EventPrefixOperatorRoute
     }
     '/admin/devices/': {
       id: '/admin/devices/'
@@ -461,6 +588,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$eventPrefix/$sessionId/index/html': {
+      id: '/$eventPrefix/$sessionId/index/html'
+      path: '/$sessionId/index/html'
+      fullPath: '/$eventPrefix/$sessionId/index/html'
+      preLoaderRoute: typeof EventPrefixSessionIdIndexHtmlRouteImport
+      parentRoute: typeof EventPrefixRouteRoute
+    }
     '/admin/organizations/$id/cloud': {
       id: '/admin/organizations/$id/cloud'
       path: '/cloud'
@@ -470,6 +604,36 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface EventPrefixOperatorRouteChildren {
+  EventPrefixOperatorHtmlRoute: typeof EventPrefixOperatorHtmlRoute
+}
+
+const EventPrefixOperatorRouteChildren: EventPrefixOperatorRouteChildren = {
+  EventPrefixOperatorHtmlRoute: EventPrefixOperatorHtmlRoute,
+}
+
+const EventPrefixOperatorRouteWithChildren =
+  EventPrefixOperatorRoute._addFileChildren(EventPrefixOperatorRouteChildren)
+
+interface EventPrefixRouteRouteChildren {
+  EventPrefixOperatorRoute: typeof EventPrefixOperatorRouteWithChildren
+  EventPrefixIndexRoute: typeof EventPrefixIndexRoute
+  EventPrefixSessionIdIndexRoute: typeof EventPrefixSessionIdIndexRoute
+  EventPrefixIndexHtmlRoute: typeof EventPrefixIndexHtmlRoute
+  EventPrefixSessionIdIndexHtmlRoute: typeof EventPrefixSessionIdIndexHtmlRoute
+}
+
+const EventPrefixRouteRouteChildren: EventPrefixRouteRouteChildren = {
+  EventPrefixOperatorRoute: EventPrefixOperatorRouteWithChildren,
+  EventPrefixIndexRoute: EventPrefixIndexRoute,
+  EventPrefixSessionIdIndexRoute: EventPrefixSessionIdIndexRoute,
+  EventPrefixIndexHtmlRoute: EventPrefixIndexHtmlRoute,
+  EventPrefixSessionIdIndexHtmlRoute: EventPrefixSessionIdIndexHtmlRoute,
+}
+
+const EventPrefixRouteRouteWithChildren =
+  EventPrefixRouteRoute._addFileChildren(EventPrefixRouteRouteChildren)
 
 interface AdminOrganizationsIdRouteChildren {
   AdminOrganizationsIdCloudRoute: typeof AdminOrganizationsIdCloudRoute
@@ -484,6 +648,7 @@ const AdminOrganizationsIdRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EventPrefixRouteRoute: EventPrefixRouteRouteWithChildren,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,

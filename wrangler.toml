@@ -3,3 +3,7 @@
 name = "sharveena123-majaa-booth-web"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Per-org R2 public bases are registered in control API (no global bucket URL).
+[vars]
+GALLERY_CONTROL_API_URL = "https://majaa-control-api.majaaphotobooth.workers.dev"

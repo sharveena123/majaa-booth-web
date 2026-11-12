@@ -1,4 +1,6 @@
+import { format, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { isMockApi } from "@/lib/api/client";
 import type { DeviceConnectivity, OrderStatus } from "@/lib/api/types";
@@ -19,17 +21,47 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   );
 }
 
-export function ConnectivityBadge({ status }: { status: DeviceConnectivity }) {
+const connectivityHelp: Record<DeviceConnectivity, string> = {
+  online: "Last booth heartbeat within 2 hours.",
+  stale: "No heartbeat for 2–48 hours. The booth may be offline or in storage.",
+  offline: "No heartbeat for over 48 hours.",
+};
+
+export function ConnectivityBadge({
+  status,
+  lastOnlineAt,
+}: {
+  status: DeviceConnectivity;
+  lastOnlineAt?: string | null;
+}) {
   const map = {
     online: "bg-primary/20 text-primary-glow",
     stale: "bg-highlight/15 text-highlight",
     offline: "bg-muted text-muted-foreground",
   };
-  return (
-    <Badge variant="secondary" className={cn("capitalize", map[status])}>
-      {status}
-      {isMockApi && status !== "offline" && " (demo)"}
+  const label = isMockApi && status !== "offline" ? `${status} (demo)` : status;
+  let detail = connectivityHelp[status];
+  if (lastOnlineAt) {
+    try {
+      detail += ` Last seen ${format(parseISO(lastOnlineAt), "d MMM yyyy, HH:mm")}.`;
+    } catch {
+      /* ignore bad ISO */
+    }
+  }
+
+  const badge = (
+    <Badge variant="secondary" className={cn("cursor-default capitalize", map[status])}>
+      {label}
     </Badge>
+  );
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{badge}</TooltipTrigger>
+      <TooltipContent side="top" className="max-w-[16rem] text-left">
+        {detail}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

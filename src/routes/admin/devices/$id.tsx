@@ -5,11 +5,12 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { ConnectivityBadge, LockBadge } from "@/components/dashboard/StatusBadge";
 import { adminNav } from "@/components/dashboard/dashboard-nav";
+import { ConfigSourceBadge } from "@/components/admin/ConfigSourceBadge";
 import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { api } from "@/lib/api/client";
 import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
-import type { AiConfigInput, CloudConfigInput, ConfigSource, DevicePatch, ManualSyncKeyIssue } from "@/lib/api/types";
+import type { AiConfigInput, CloudConfigInput, DevicePatch, ManualSyncKeyIssue } from "@/lib/api/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -157,7 +158,7 @@ function AdminDeviceDetailPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="glass rounded-2xl p-5">
             <div className="flex flex-wrap gap-2">
-              <ConnectivityBadge status={deviceConnectivity(device.lastOnlineAt)} />
+              <ConnectivityBadge status={deviceConnectivity(device.lastOnlineAt)} lastOnlineAt={device.lastOnlineAt} />
               <LockBadge locked={device.locked} />
             </div>
             <dl className="mt-4 space-y-2 text-sm">
@@ -169,8 +170,8 @@ function AdminDeviceDetailPage() {
             </dl>
             <p className="mt-4 text-xs text-muted-foreground">
               Subscription lock prevents new guest sessions but allows event prep. Feature entitlements control what
-              operators may enable in Session Modes. Booths apply changes at their next hourly check-in, or right away
-              from App settings → Licence → Check now.
+              operators may enable in Session Modes. Booths apply changes within about 60 seconds, or right away from
+              App settings → Licence → Check now.
             </p>
 
             <div className="mt-6 space-y-5 border-t border-border pt-5">
@@ -282,6 +283,18 @@ function AdminDeviceDetailPage() {
                 updateMutation.mutate({ features: { ...device.features, aiPhotobooth } })
               }
             />
+            <ToggleRow
+              label="Controller device"
+              description="Can assign which events appear on other booths in the same org (same R2 bucket only). Unassigned events stay visible to every booth."
+              checked={!!device.isController}
+              onCheckedChange={(isController) => updateMutation.mutate({ isController })}
+            />
+            <ToggleRow
+              label="Compression mode"
+              description="Always compress camera JPGs before cloud upload. Hides compression toggles in the booth app and event kiosk settings; operators cannot turn this off."
+              checked={!!device.forceCompressionMode}
+              onCheckedChange={(forceCompressionMode) => updateMutation.mutate({ forceCompressionMode })}
+            />
             <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>
                 {device.featuresInherited
@@ -304,38 +317,32 @@ function AdminDeviceDetailPage() {
             </p>
             <div className="mt-5 grid gap-6 lg:grid-cols-2">
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  R2 bucket <SourceBadge source={config?.cloud.source} />
+                <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
+                  R2 bucket
+                  <ConfigSourceBadge source={config?.cloud.source} configured={config?.cloud.configured} />
                 </h3>
                 <CloudConfigForm
-                  current={config?.cloud.source === "device" ? config.cloud : { configured: false }}
+                  current={config?.cloud.configured ? config.cloud : undefined}
+                  source={config?.cloud.source}
                   saving={saveCloud.isPending || clearCloud.isPending}
                   onSave={(v) => saveCloud.mutateAsync(v)}
-                  onClear={() => clearCloud.mutate()}
+                  onClear={config?.cloud.source === "device" ? () => clearCloud.mutate() : undefined}
                   clearLabel="Remove override"
                 />
-                {config?.cloud.source === "organization" && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Inheriting bucket {config.cloud.bucketName} from the organization. Saving here overrides it for this booth only.
-                  </p>
-                )}
               </div>
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  Workers AI <SourceBadge source={config?.ai.source} />
+                <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
+                  Workers AI
+                  <ConfigSourceBadge source={config?.ai.source} configured={config?.ai.configured} />
                 </h3>
                 <AiConfigForm
-                  current={config?.ai.source === "device" ? config.ai : { configured: false }}
+                  current={config?.ai.configured ? config.ai : undefined}
+                  source={config?.ai.source}
                   saving={saveAi.isPending || clearAi.isPending}
                   onSave={(v) => saveAi.mutateAsync(v)}
-                  onClear={() => clearAi.mutate()}
+                  onClear={config?.ai.source === "device" ? () => clearAi.mutate() : undefined}
                   clearLabel="Remove override"
                 />
-                {config?.ai.source === "organization" && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Inheriting the organization's AI token ({config.ai.tokenHint}). Saving here overrides it for this booth only.
-                  </p>
-                )}
               </div>
             </div>
 
@@ -488,23 +495,6 @@ function ToggleRow({
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} />
     </div>
-  );
-}
-
-function SourceBadge({ source }: { source: ConfigSource | undefined }) {
-  if (!source) return null;
-  const label =
-    source === "device" ? "Effective: this device" : source === "organization" ? "Effective: organization" : "Booth's local settings";
-  return (
-    <span
-      className={
-        source === "none"
-          ? "rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
-          : "rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-glow"
-      }
-    >
-      {label}
-    </span>
   );
 }
 

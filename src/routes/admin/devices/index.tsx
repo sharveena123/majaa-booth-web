@@ -101,7 +101,7 @@ function AdminDevicesPage() {
               <p className="mt-0.5 text-xs text-muted-foreground">{d.id}</p>
               <p className="mt-1 text-xs text-muted-foreground">{orgName(d.organizationId)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <ConnectivityBadge status={deviceConnectivity(d.lastOnlineAt)} />
+                <ConnectivityBadge status={deviceConnectivity(d.lastOnlineAt)} lastOnlineAt={d.lastOnlineAt} />
                 <LockBadge locked={d.locked} />
                 <span className="text-xs text-muted-foreground">AI {d.aiPhotosGenerated}</span>
               </div>
@@ -136,7 +136,7 @@ function AdminDevicesPage() {
                   </td>
                   <td className="px-5 py-3 text-muted-foreground">{orgName(d.organizationId)}</td>
                   <td className="px-5 py-3">
-                    <ConnectivityBadge status={deviceConnectivity(d.lastOnlineAt)} />
+                    <ConnectivityBadge status={deviceConnectivity(d.lastOnlineAt)} lastOnlineAt={d.lastOnlineAt} />
                   </td>
                   <td className="px-5 py-3">
                     <LockBadge locked={d.locked} />

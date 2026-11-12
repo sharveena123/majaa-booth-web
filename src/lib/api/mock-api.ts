@@ -126,6 +126,13 @@ export const mockApi = {
     return db.organizations[idx];
   },
 
+  async patchOrganizationProfile(
+    orgId: string,
+    patch: Pick<Organization, "galleryShareWebsiteUrl" | "galleryShareWhatsappUrl">,
+  ): Promise<Organization> {
+    return mockApi.updateOrganization(orgId, patch);
+  },
+
   async deleteOrganization(id: string): Promise<void> {
     await delay();
     const db = getMockDb();
@@ -346,13 +353,29 @@ export const mockApi = {
     return device;
   },
 
+  async updateOrgDevice(orgId: string, deviceId: string, patch: Pick<DevicePatch, "name">): Promise<Device> {
+    await delay();
+    const db = getMockDb();
+    const current = db.devices.find((d) => d.id === deviceId);
+    if (!current) notFound("Device not found");
+    assertOrgAccess(orgId, current.organizationId);
+    if (patch.name !== undefined) {
+      if (!patch.name.trim()) badRequest("name cannot be empty");
+      current.name = patch.name.trim().slice(0, 80);
+    }
+    saveWorkspaceDb();
+    return current;
+  },
+
   async updateDevice(id: string, patch: DevicePatch): Promise<Device> {
     await delay();
     const db = getMockDb();
     const current = db.devices.find((d) => d.id === id);
     if (!current) notFound("Device not found");
-    const { features, linkedEmail, organizationId, ...rest } = patch;
+    const { features, linkedEmail, organizationId, isController, forceCompressionMode, ...rest } = patch;
     Object.assign(current, rest);
+    if (isController !== undefined) current.isController = isController;
+    if (forceCompressionMode !== undefined) current.forceCompressionMode = forceCompressionMode;
     if (organizationId !== undefined) {
       const next = organizationId?.trim() || "";
       if (next && !db.organizations.some((o) => o.id === next)) badRequest("Invalid organization");
@@ -495,6 +518,7 @@ export const mockApi = {
         connectivity: deviceConnectivity(d.lastOnlineAt),
         locked: d.locked,
         aiPhotosGenerated: d.aiPhotosGenerated,
+        lastOnlineAt: d.lastOnlineAt,
       })),
     };
   },

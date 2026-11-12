@@ -17,6 +17,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { OnboardingTour } from "@/components/dashboard/OnboardingTour";
 import { DashboardWorkspaceLoader } from "@/components/dashboard/DashboardWorkspaceLoader";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useOrganizationContext } from "@/hooks/use-organization-context";
 import { tourTargetForNavPath } from "@/hooks/use-onboarding";
 
@@ -156,6 +157,7 @@ export function DashboardLayout({
   );
 
   return (
+    <TooltipProvider delayDuration={200}>
     <div className="canvas-bg flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden lg:flex-row">
       {variant === "subscriber" && user && <OnboardingTour userId={user.id} />}
       <aside className="hidden w-60 shrink-0 self-stretch border-r border-border bg-deep/40 lg:block">
@@ -261,5 +263,6 @@ export function DashboardLayout({
         </main>
       </div>
     </div>
+    </TooltipProvider>
   );
 }
