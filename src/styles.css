@@ -326,3 +326,43 @@ body[data-tour-nav-pinned="1"] [data-radix-dialog-overlay] {
 @utility safe-area-pb {
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
 }
+
+/* Guest gallery org marquee */
+@keyframes gallery-org-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.gallery-org-marquee-track {
+  animation: gallery-org-marquee 52s linear infinite;
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .gallery-org-marquee-track {
+    animation-duration: 68s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-org-marquee {
+    display: flex;
+    justify-content: center;
+  }
+  .gallery-org-marquee-track {
+    animation: none;
+    width: 100%;
+    justify-content: center;
+  }
+  .gallery-org-marquee-track > .gallery-org-marquee-group:last-child {
+    display: none;
+  }
+  .gallery-org-marquee-group {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

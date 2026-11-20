@@ -1,8 +1,9 @@
-/** Paths that are R2 objects, not TanStack gallery app routes. */
-export function isGalleryR2ObjectPath(pathname: string): boolean {
+/** Paths that are gallery bucket objects, not TanStack gallery app routes. */
+export function isGalleryObjectPath(pathname: string): boolean {
   if (/^\/[^/]+\/hub\.json$/i.test(pathname)) return true;
   if (/^\/[^/]+\/download-manifest\.json$/i.test(pathname)) return true;
-  if (/^\/[^/]+\/(index|operator)\.html$/i.test(pathname)) return true;
+  if (/^\/[^/]+\/event-all\.zip$/i.test(pathname)) return true;
+  if (/^\/[^/]+\/(index|operator|album)\.html$/i.test(pathname)) return true;
   // {prefix}/{sessionId}/{file}
   if (/^\/[^/]+\/[^/]+\/[^/]+\.(jpe?g|png|gif|mp4|json|webp)$/i.test(pathname)) return true;
   return false;

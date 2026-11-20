@@ -16,6 +16,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as EventPrefixIndexRouteImport } from './routes/$eventPrefix/index'
+import { Route as EventPrefixAlbumRouteImport } from './routes/$eventPrefix/album'
 import { Route as EventPrefixOperatorRouteImport } from './routes/$eventPrefix/operator'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminLayoutRouteImport } from './routes/admin/_layout'
@@ -23,6 +24,7 @@ import { Route as AdminTeamRouteImport } from './routes/admin/team'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardLayoutRouteImport } from './routes/dashboard/_layout'
 import { Route as EventPrefixSessionIdIndexRouteImport } from './routes/$eventPrefix/$sessionId/index'
+import { Route as EventPrefixAlbumHtmlRouteImport } from './routes/$eventPrefix/album.html'
 import { Route as EventPrefixIndexHtmlRouteImport } from './routes/$eventPrefix/index.html'
 import { Route as EventPrefixOperatorHtmlRouteImport } from './routes/$eventPrefix/operator.html'
 import { Route as AdminDevicesIndexRouteImport } from './routes/admin/devices/index'
@@ -74,6 +76,11 @@ const EventPrefixIndexRoute = EventPrefixIndexRouteImport.update({
   path: '/',
   getParentRoute: () => EventPrefixRouteRoute,
 } as any)
+const EventPrefixAlbumRoute = EventPrefixAlbumRouteImport.update({
+  id: '/album',
+  path: '/album',
+  getParentRoute: () => EventPrefixRouteRoute,
+} as any)
 const EventPrefixOperatorRoute = EventPrefixOperatorRouteImport.update({
   id: '/operator',
   path: '/operator',
@@ -110,6 +117,11 @@ const EventPrefixSessionIdIndexRoute =
     path: '/$sessionId/',
     getParentRoute: () => EventPrefixRouteRoute,
   } as any)
+const EventPrefixAlbumHtmlRoute = EventPrefixAlbumHtmlRouteImport.update({
+  id: '/html',
+  path: '/html',
+  getParentRoute: () => EventPrefixAlbumRoute,
+} as any)
 const EventPrefixIndexHtmlRoute = EventPrefixIndexHtmlRouteImport.update({
   id: '/index/html',
   path: '/index/html',
@@ -195,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/$eventPrefix/album': typeof EventPrefixAlbumRouteWithChildren
   '/$eventPrefix/operator': typeof EventPrefixOperatorRouteWithChildren
   '/admin': typeof AdminLayoutRoute
   '/admin/team': typeof AdminTeamRoute
@@ -202,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/$eventPrefix/': typeof EventPrefixIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/$eventPrefix/album/html': typeof EventPrefixAlbumHtmlRoute
   '/$eventPrefix/operator/html': typeof EventPrefixOperatorHtmlRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
@@ -225,11 +239,13 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/$eventPrefix/album': typeof EventPrefixAlbumRouteWithChildren
   '/$eventPrefix/operator': typeof EventPrefixOperatorRouteWithChildren
   '/admin': typeof AdminIndexRoute
   '/admin/team': typeof AdminTeamRoute
   '/dashboard': typeof DashboardIndexRoute
   '/$eventPrefix': typeof EventPrefixIndexRoute
+  '/$eventPrefix/album/html': typeof EventPrefixAlbumHtmlRoute
   '/$eventPrefix/operator/html': typeof EventPrefixOperatorHtmlRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
@@ -255,6 +271,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/$eventPrefix/album': typeof EventPrefixAlbumRouteWithChildren
   '/$eventPrefix/operator': typeof EventPrefixOperatorRouteWithChildren
   '/admin/_layout': typeof AdminLayoutRoute
   '/admin/team': typeof AdminTeamRoute
@@ -262,6 +279,7 @@ export interface FileRoutesById {
   '/$eventPrefix/': typeof EventPrefixIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/$eventPrefix/album/html': typeof EventPrefixAlbumHtmlRoute
   '/$eventPrefix/operator/html': typeof EventPrefixOperatorHtmlRoute
   '/admin/devices/$id': typeof AdminDevicesIdRoute
   '/admin/devices/link': typeof AdminDevicesLinkRoute
@@ -288,6 +306,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/signup'
     | '/terms'
+    | '/$eventPrefix/album'
     | '/$eventPrefix/operator'
     | '/admin'
     | '/admin/team'
@@ -295,6 +314,7 @@ export interface FileRouteTypes {
     | '/$eventPrefix/'
     | '/admin/'
     | '/dashboard/'
+    | '/$eventPrefix/album/html'
     | '/$eventPrefix/operator/html'
     | '/admin/devices/$id'
     | '/admin/devices/link'
@@ -318,11 +338,13 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/signup'
     | '/terms'
+    | '/$eventPrefix/album'
     | '/$eventPrefix/operator'
     | '/admin'
     | '/admin/team'
     | '/dashboard'
     | '/$eventPrefix'
+    | '/$eventPrefix/album/html'
     | '/$eventPrefix/operator/html'
     | '/admin/devices/$id'
     | '/admin/devices/link'
@@ -347,6 +369,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/signup'
     | '/terms'
+    | '/$eventPrefix/album'
     | '/$eventPrefix/operator'
     | '/admin/_layout'
     | '/admin/team'
@@ -354,6 +377,7 @@ export interface FileRouteTypes {
     | '/$eventPrefix/'
     | '/admin/'
     | '/dashboard/'
+    | '/$eventPrefix/album/html'
     | '/$eventPrefix/operator/html'
     | '/admin/devices/$id'
     | '/admin/devices/link'
@@ -448,6 +472,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventPrefixIndexRouteImport
       parentRoute: typeof EventPrefixRouteRoute
     }
+    '/$eventPrefix/album': {
+      id: '/$eventPrefix/album'
+      path: '/album'
+      fullPath: '/$eventPrefix/album'
+      preLoaderRoute: typeof EventPrefixAlbumRouteImport
+      parentRoute: typeof EventPrefixRouteRoute
+    }
     '/$eventPrefix/operator': {
       id: '/$eventPrefix/operator'
       path: '/operator'
@@ -496,6 +527,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$eventPrefix/$sessionId/'
       preLoaderRoute: typeof EventPrefixSessionIdIndexRouteImport
       parentRoute: typeof EventPrefixRouteRoute
+    }
+    '/$eventPrefix/album/html': {
+      id: '/$eventPrefix/album/html'
+      path: '/html'
+      fullPath: '/$eventPrefix/album/html'
+      preLoaderRoute: typeof EventPrefixAlbumHtmlRouteImport
+      parentRoute: typeof EventPrefixAlbumRoute
     }
     '/$eventPrefix/index/html': {
       id: '/$eventPrefix/index/html'
@@ -605,6 +643,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface EventPrefixAlbumRouteChildren {
+  EventPrefixAlbumHtmlRoute: typeof EventPrefixAlbumHtmlRoute
+}
+
+const EventPrefixAlbumRouteChildren: EventPrefixAlbumRouteChildren = {
+  EventPrefixAlbumHtmlRoute: EventPrefixAlbumHtmlRoute,
+}
+
+const EventPrefixAlbumRouteWithChildren =
+  EventPrefixAlbumRoute._addFileChildren(EventPrefixAlbumRouteChildren)
+
 interface EventPrefixOperatorRouteChildren {
   EventPrefixOperatorHtmlRoute: typeof EventPrefixOperatorHtmlRoute
 }
@@ -617,6 +666,7 @@ const EventPrefixOperatorRouteWithChildren =
   EventPrefixOperatorRoute._addFileChildren(EventPrefixOperatorRouteChildren)
 
 interface EventPrefixRouteRouteChildren {
+  EventPrefixAlbumRoute: typeof EventPrefixAlbumRouteWithChildren
   EventPrefixOperatorRoute: typeof EventPrefixOperatorRouteWithChildren
   EventPrefixIndexRoute: typeof EventPrefixIndexRoute
   EventPrefixSessionIdIndexRoute: typeof EventPrefixSessionIdIndexRoute
@@ -625,6 +675,7 @@ interface EventPrefixRouteRouteChildren {
 }
 
 const EventPrefixRouteRouteChildren: EventPrefixRouteRouteChildren = {
+  EventPrefixAlbumRoute: EventPrefixAlbumRouteWithChildren,
   EventPrefixOperatorRoute: EventPrefixOperatorRouteWithChildren,
   EventPrefixIndexRoute: EventPrefixIndexRoute,
   EventPrefixSessionIdIndexRoute: EventPrefixSessionIdIndexRoute,

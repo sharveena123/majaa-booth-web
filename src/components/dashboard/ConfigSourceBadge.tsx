@@ -1,6 +1,6 @@
 import type { ConfigSource } from "@/lib/api/types";
 
-/** Shows where a booth's effective R2 / AI config comes from. */
+/** Shows where a booth's effective cloud gallery / AI config comes from. */
 export function ConfigSourceBadge({
   source,
   configured,

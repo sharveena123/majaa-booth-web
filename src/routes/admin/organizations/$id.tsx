@@ -90,7 +90,7 @@ function OrganizationDetailPage() {
     mutationFn: (values: CloudConfigInput) => api.saveCloudConfig(id, values),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cloud", id] });
-      toast.success("R2 saved for this organization. Linked booths use it unless they have a device override.");
+      toast.success("Cloud gallery saved for this organization. Linked booths use it unless they have a device override.");
     },
     onError: onConfigError,
   });
@@ -250,7 +250,7 @@ function OrganizationDetailPage() {
             device&apos;s page only when a booth needs different keys; clear the override to fall back here.
           </p>
           <p className="mt-2 text-sm">
-            R2:{" "}
+            Cloud gallery:{" "}
             {cloud?.configured ? (
               <span className="font-semibold text-primary-glow">Configured</span>
             ) : (
@@ -269,7 +269,7 @@ function OrganizationDetailPage() {
           </p>
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div>
-              <h3 className="mb-3 text-sm font-medium">R2 bucket (guest galleries)</h3>
+              <h3 className="mb-3 text-sm font-medium">Cloud bucket (guest galleries)</h3>
               <CloudConfigForm current={cloud} saving={saveCloud.isPending} onSave={(v) => saveCloud.mutateAsync(v)} />
             </div>
             <div>

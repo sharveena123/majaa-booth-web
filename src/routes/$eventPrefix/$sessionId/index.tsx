@@ -1,6 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { fetchEventHub, probeSessionFiles } from "@/lib/gallery/api";
+import { probeSessionFiles } from "@/lib/gallery/api";
+import { galleryHubQueryOptions } from "@/lib/gallery/queries";
 import { GalleryNotFound } from "@/components/gallery/GalleryNotFound";
+import { SessionSharePending } from "@/components/gallery/SessionSharePending";
 import { SessionShareView } from "@/components/gallery/SessionShareView";
 import { GALLERY_RESERVED_SESSION_SEGMENTS } from "@/lib/gallery/object-path";
 
@@ -8,11 +10,14 @@ export const Route = createFileRoute("/$eventPrefix/$sessionId/")({
   beforeLoad: ({ params }) => {
     if (GALLERY_RESERVED_SESSION_SEGMENTS.has(params.sessionId.toLowerCase())) throw notFound();
   },
-  loader: async ({ params }) => {
-    const hub = await fetchEventHub(params.eventPrefix);
+  pendingMinMs: 0,
+  pendingComponent: SessionSharePending,
+  loader: async ({ params, context: { queryClient } }) => {
+    const hubPromise = queryClient.ensureQueryData(galleryHubQueryOptions(params.eventPrefix));
+    const filesPromise = probeSessionFiles(params.eventPrefix, params.sessionId);
+    const [hub, files] = await Promise.all([hubPromise, filesPromise]);
     if (hub.status !== "ok") return { hub, files: [] as string[] };
     const inHub = hub.manifest.sessions.some((s) => s.sessionId === params.sessionId);
-    const files = await probeSessionFiles(params.eventPrefix, params.sessionId);
     return { hub, files, inHub };
   },
   head: ({ loaderData }) => ({
@@ -40,6 +45,7 @@ function SessionShareRoute() {
   return (
     <SessionShareView
       eventName={data.hub.manifest.eventName}
+      organizationName={data.hub.manifest.organizationName}
       eventPrefix={eventPrefix}
       sessionId={sessionId}
       files={data.files}

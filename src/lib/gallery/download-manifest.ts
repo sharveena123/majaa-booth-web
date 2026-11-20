@@ -2,11 +2,13 @@ export interface DownloadManifestFile {
   sessionId: string;
   name: string;
   bucket: string;
+  sizeBytes?: number;
 }
 
 export interface DownloadManifest {
   eventName: string;
   files: DownloadManifestFile[];
+  totalBytes?: number;
 }
 
 export function normalizeDownloadManifest(raw: {

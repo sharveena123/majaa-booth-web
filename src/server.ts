@@ -1,8 +1,9 @@
 import "./lib/error-capture";
 
-import { consumeLastCapturedError } from "./lib/error-capture";
+import { consumeLastCapturedError, isBenignClientDisconnect } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { isGalleryR2ObjectPath } from "./lib/gallery/object-path";
+import { isGalleryObjectPath } from "./lib/gallery/object-path";
+import { buildDownloadAllZipResponse, canBuildDownloadAllZip } from "./lib/gallery/download-all-zip";
 import {
   resolveGalleryAssetOrigin,
   type GalleryWorkerEnv,
@@ -55,6 +56,8 @@ function galleryLegacyPathRewrite(pathname: string): string | null {
   if (hub) return `/${hub[1]}/`;
   const operator = pathname.match(/^\/([^/]+)\/operator\.html$/i);
   if (operator) return `/${operator[1]}/operator`;
+  const album = pathname.match(/^\/([^/]+)\/album\.html$/i);
+  if (album) return `/${album[1]}/album`;
   const session = pathname.match(/^\/([^/]+)\/([^/]+)\/index\.html$/i);
   if (session) return `/${session[1]}/${session[2]}/`;
   return null;
@@ -72,11 +75,26 @@ function eventPrefixFromGalleryPath(pathname: string): string | null {
   return seg ?? null;
 }
 
-/** Serve hub.json + session media from each org's R2 public domain (resolved per event prefix). */
+/** Serve hub.json + session media from each org's gallery bucket public domain (resolved per event prefix). */
+async function handleDownloadAllZip(request: Request, env?: WorkerEnv): Promise<Response | null> {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const match = new URL(request.url).pathname.match(/^\/([^/]+)\/download-all\.zip$/i);
+  if (!match?.[1]) return null;
+  const bindings = workerBindings(env);
+  if (request.method === "HEAD") {
+    const ok = await canBuildDownloadAllZip(match[1], bindings);
+    return new Response(null, {
+      status: ok ? 200 : 404,
+      headers: { "content-type": "application/zip", "cache-control": "no-store" },
+    });
+  }
+  return buildDownloadAllZipResponse(match[1], bindings);
+}
+
 async function proxyGalleryObject(request: Request, env?: WorkerEnv): Promise<Response | null> {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const url = new URL(request.url);
-  if (!isGalleryR2ObjectPath(url.pathname)) return null;
+  if (!isGalleryObjectPath(url.pathname)) return null;
   const prefix = eventPrefixFromGalleryPath(url.pathname);
   if (!prefix) return null;
   const bindings = workerBindings(env);
@@ -92,7 +110,11 @@ async function proxyGalleryObject(request: Request, env?: WorkerEnv): Promise<Re
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      const proxied = await proxyGalleryObject(request, (env ?? {}) as WorkerEnv | undefined);
+      const bindings = (env ?? {}) as WorkerEnv | undefined;
+      const downloadAll = await handleDownloadAllZip(request, bindings);
+      if (downloadAll) return downloadAll;
+
+      const proxied = await proxyGalleryObject(request, bindings);
       if (proxied) return proxied;
 
       const url = new URL(request.url);
@@ -105,6 +127,9 @@ export default {
       const response = await handler.fetch(req, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
+      if (isBenignClientDisconnect(error)) {
+        return new Response(null, { status: 499 });
+      }
       console.error(error);
       return new Response(renderErrorPage(), {
         status: 500,

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { useState } from "react";
@@ -12,6 +12,17 @@ import { api, isRealApi } from "@/lib/api/client";
 import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import { deviceConnectivity } from "@/lib/api/mock-store";
 import type { AiConfigInput, CloudConfigInput } from "@/lib/api/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingFade } from "@/components/ui/LoadingFade";
@@ -24,10 +35,12 @@ export const Route = createFileRoute("/dashboard/machines/$id")({
 
 function MachineDetailPage() {
   const refetchInterval = useBoothMetricsRefetch();
+  const navigate = useNavigate();
   const { id } = Route.useParams();
   const orgId = useOrganizationId();
   const qc = useQueryClient();
   const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [replaceCode, setReplaceCode] = useState("");
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["machine", id, orgId],
@@ -55,12 +68,12 @@ function MachineDetailPage() {
 
   const saveCloud = useMutation({
     mutationFn: (v: CloudConfigInput) => api.saveOrgDeviceCloudConfig(orgId, id, v),
-    onSuccess: configDone("R2 override saved for this machine"),
+    onSuccess: configDone("Cloud gallery override saved for this machine"),
     onError,
   });
   const clearCloud = useMutation({
     mutationFn: () => api.clearOrgDeviceCloudConfig(orgId, id),
-    onSuccess: configDone("Override removed — this booth uses your organization R2 settings"),
+    onSuccess: configDone("Override removed — this booth uses your organization cloud gallery settings"),
     onError,
   });
   const saveAi = useMutation({
@@ -82,6 +95,19 @@ function MachineDetailPage() {
       qc.invalidateQueries({ queryKey: ["dashboard-metrics", orgId] });
       setNameDraft(null);
       toast.success("Machine label saved. The booth shows it after the next licence check.");
+    },
+    onError,
+  });
+
+  const replaceMutation = useMutation({
+    mutationFn: () => api.replaceOrgDevice(orgId, id, { newCode: replaceCode }),
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: ["machines", orgId] });
+      qc.invalidateQueries({ queryKey: ["dashboard-metrics", orgId] });
+      qc.invalidateQueries({ queryKey: ["machine", d.id, orgId] });
+      setReplaceCode("");
+      toast.success("Machine replaced. Open the new booth on the replacement PC if needed.");
+      navigate({ to: "/dashboard/machines/$id", params: { id: d.id } });
     },
     onError,
   });
@@ -155,7 +181,7 @@ function MachineDetailPage() {
             <div className="mt-5 grid gap-6 lg:grid-cols-2">
               <div>
                 <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
-                  R2 bucket
+                  Cloud gallery bucket
                   <ConfigSourceBadge source={config?.cloud.source} configured={config?.cloud.configured} />
                 </h3>
                 <CloudConfigForm
@@ -181,6 +207,44 @@ function MachineDetailPage() {
                   clearLabel="Use organization default"
                 />
               </div>
+            </div>
+          </section>
+
+          <section className="glass rounded-2xl p-5 lg:col-span-2">
+            <h2 className="text-sm font-semibold">Replace machine</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Put Majaa Booth on the new PC, open App settings → Licence, and enter the six-digit pairing code shown there.
+              Replacing moves this licence, label, and overrides to that booth; the old PC stops working immediately.
+            </p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <Input
+                placeholder="New 6-digit code"
+                maxLength={6}
+                inputMode="numeric"
+                value={replaceCode}
+                onChange={(e) => setReplaceCode(e.target.value.replace(/\D/g, ""))}
+                className="max-w-xs bg-background/60"
+              />
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="secondary" disabled={replaceCode.length !== 6 || replaceMutation.isPending}>
+                    Replace machine
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="border-border bg-deep">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Replace this machine?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      The booth showing the new code takes over this licence, name, lock state, entitlements, and cloud/AI
+                      overrides. This machine&apos;s token stops working immediately.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => replaceMutation.mutate()}>Confirm replace</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </section>
         </div>

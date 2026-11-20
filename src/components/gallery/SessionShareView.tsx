@@ -12,12 +12,14 @@ const downloadBtnClass =
 
 export function SessionShareView({
   eventName,
+  organizationName,
   eventPrefix,
   sessionId,
   files,
   shareLinks,
 }: {
   eventName: string;
+  organizationName?: string | null;
   eventPrefix: string;
   sessionId: string;
   files: string[];

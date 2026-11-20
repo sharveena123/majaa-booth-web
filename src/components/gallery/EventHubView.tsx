@@ -18,7 +18,7 @@ export function EventHubView({
   showDownloadAll?: boolean;
 }) {
   return (
-    <GalleryChrome title={manifest.eventName}>
+    <GalleryChrome title={manifest.eventName} organizationName={manifest.organizationName}>
       <p className="mt-3 text-sm text-white/55">
         Pick your session, then download your photos. Use the link on each card to share just that session.
       </p>
@@ -40,7 +40,8 @@ export function EventHubView({
                 <Link
                   to="/$eventPrefix/$sessionId"
                   params={{ eventPrefix, sessionId: s.sessionId }}
-                  className="flex flex-col text-white no-underline"
+                  preload="intent"
+                  className="flex flex-col text-white no-underline active:opacity-90"
                 >
                   <div className="aspect-[3/4] w-full overflow-hidden bg-[#120722]">
                     {isVideo ? (

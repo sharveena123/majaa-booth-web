@@ -93,12 +93,12 @@ function AdminDeviceDetailPage() {
   };
   const saveCloud = useMutation({
     mutationFn: (v: CloudConfigInput) => api.saveDeviceCloudConfig(id, v),
-    onSuccess: configDone("R2 override saved for this booth"),
+    onSuccess: configDone("Cloud gallery override saved for this booth"),
     onError,
   });
   const clearCloud = useMutation({
     mutationFn: () => api.clearDeviceCloudConfig(id),
-    onSuccess: configDone("R2 override removed; booth uses the organization config"),
+    onSuccess: configDone("Cloud override removed; booth uses the organization config"),
     onError,
   });
   const saveAi = useMutation({
@@ -285,7 +285,7 @@ function AdminDeviceDetailPage() {
             />
             <ToggleRow
               label="Controller device"
-              description="Can assign which events appear on other booths in the same org (same R2 bucket only). Unassigned events stay visible to every booth."
+              description="Can assign which events appear on other booths in the same org (same cloud bucket only). Unassigned events stay visible to every booth."
               checked={!!device.isController}
               onCheckedChange={(isController) => updateMutation.mutate({ isController })}
             />
@@ -318,7 +318,7 @@ function AdminDeviceDetailPage() {
             <div className="mt-5 grid gap-6 lg:grid-cols-2">
               <div>
                 <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium">
-                  R2 bucket
+                  Cloud gallery bucket
                   <ConfigSourceBadge source={config?.cloud.source} configured={config?.cloud.configured} />
                 </h3>
                 <CloudConfigForm
@@ -372,7 +372,7 @@ function AdminDeviceDetailPage() {
                 {generateSyncKey.isPending ? "Generating…" : "Generate license key"}
               </Button>
               {!cloudOrAiReady && (
-                <p className="mt-2 text-xs text-muted-foreground">Save at least one of R2 or Workers AI above (or assign an organization that has them).</p>
+                <p className="mt-2 text-xs text-muted-foreground">Save at least one of cloud gallery or Workers AI above (or assign an organization that has them).</p>
               )}
               {issuedKey && (
                 <div className="mt-4 rounded-xl border border-border bg-background/60 p-4">

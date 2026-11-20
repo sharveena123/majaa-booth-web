@@ -271,7 +271,7 @@ function cloneSeededDb(): MockDb {
         configured: true,
         bucketName: "snap-studio-kl",
         publicGalleryDomain: "gallery.snapstudio.my",
-        endpointHint: "…r2.cloudflarestorage.com",
+        endpointHint: "…cloudflarestorage.com",
         updatedAt: subDays(now, 30).toISOString(),
       },
       "org-pixel-events-pg": { configured: false },

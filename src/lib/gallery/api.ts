@@ -71,17 +71,18 @@ export async function fetchEventHub(prefix: string): Promise<HubLoadResult> {
 }
 
 export async function probeSessionFiles(prefix: string, sessionId: string): Promise<string[]> {
-  const found: string[] = [];
-  for (const name of SESSION_FILE_CANDIDATES) {
-    const url = await galleryObjectUrl(prefix, sessionId, name);
-    try {
-      const res = await fetch(url, { method: "HEAD", credentials: "omit" });
-      if (res.ok) found.push(name);
-    } catch {
-      /* ignore */
-    }
-  }
-  return orderGuestShareFiles(found);
+  const checks = await Promise.all(
+    SESSION_FILE_CANDIDATES.map(async (name) => {
+      const url = await galleryObjectUrl(prefix, sessionId, name);
+      try {
+        const res = await fetch(url, { method: "HEAD", credentials: "omit" });
+        return res.ok ? name : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return orderGuestShareFiles(checks.filter((n): n is string => n != null));
 }
 
 function normalizeHubManifest(
@@ -104,12 +105,15 @@ function normalizeHubManifest(
   const whatsappUrl = (r.galleryShareWhatsappUrl ?? r.gallery_share_whatsapp_url ?? "").trim();
   const shareLinks =
     websiteUrl || whatsappUrl ? { websiteUrl: websiteUrl || undefined, whatsappUrl: whatsappUrl || undefined } : undefined;
+  const orgRaw = raw.organizationName ?? (raw as { organization_name?: string }).organization_name;
+  const organizationName = typeof orgRaw === "string" ? orgRaw.trim() : "";
   return {
     eventName: raw.eventName ?? (raw as { event_name?: string }).event_name ?? "Gallery",
     eventId: raw.eventId ?? (raw as { event_id?: string }).event_id ?? "",
     prefix: raw.prefix ?? "",
     updatedAt: raw.updatedAt ?? (raw as { updated_at?: string }).updated_at ?? "",
     sessions,
+    organizationName: organizationName || undefined,
     shareLinks,
   };
 }

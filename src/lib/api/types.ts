@@ -73,7 +73,7 @@ export interface CloudConfigInput {
   /** Leave blank when updating to keep the stored value. */
   accessKeyId: string;
   secretAccessKey: string;
-  /** Optional R2 public host for static HTML fallback. */
+  /** Optional public host for static gallery HTML fallback. */
   publicGalleryDomain?: string;
 }
 

@@ -14,6 +14,8 @@ export interface EventHubManifest {
   prefix: string;
   updatedAt: string;
   sessions: HubSessionEntry[];
+  /** Booth operator organization (from hub.json). */
+  organizationName?: string | null;
   shareLinks?: GalleryShareLinks;
 }
 

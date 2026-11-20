@@ -151,6 +151,9 @@ export const httpApi: MajaaApi = {
   updateOrgDevice: (orgId, deviceId, patch: Pick<DevicePatch, "name">) =>
     request<Device>("PATCH", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}`, patch),
 
+  replaceOrgDevice: (orgId, deviceId, input: ReplaceDeviceInput) =>
+    request<Device>("POST", `/v1/orgs/${enc(orgId)}/devices/${enc(deviceId)}/replace`, input),
+
   replaceDevice: (id, input: ReplaceDeviceInput) =>
     request<Device>("POST", `/v1/admin/devices/${enc(id)}/replace`, input),
 

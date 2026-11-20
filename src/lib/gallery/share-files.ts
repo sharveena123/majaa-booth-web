@@ -66,7 +66,7 @@ export function guestShareFileNames(files: string[]): string[] {
   });
 }
 
-/** Same block order as booth `gallery_share_blocks` on static R2 session pages. */
+/** Same block order as booth `gallery_share_blocks` on static bucket session pages. */
 export function orderGuestShareFiles(input: string[]): string[] {
   const files = guestShareFileNames(input);
   const consumed = new Set<string>();
@@ -187,7 +187,7 @@ export type ShareDisplayItem =
   | { kind: "media"; file: string }
   | { kind: "animation"; stem: string; gif?: string; mp4?: string };
 
-/** Collapse gif+mp4 pairs into one figure (preview GIF + dual downloads), like static R2 pages. */
+/** Collapse gif+mp4 pairs into one figure (preview GIF + dual downloads), like static bucket pages. */
 export function buildGuestShareDisplayItems(input: string[]): ShareDisplayItem[] {
   const ordered = orderGuestShareFiles(input);
   const items: ShareDisplayItem[] = [];
@@ -207,8 +207,8 @@ export function buildGuestShareDisplayItems(input: string[]): ShareDisplayItem[]
         items.push({
           kind: "animation",
           stem,
-          gif: gifOk && gif ? gif : undefined,
-          mp4: mp4Ok ? mp4 : undefined,
+          ...(gifOk && gif ? { gif } : {}),
+          ...(mp4Ok ? { mp4 } : {}),
         });
       }
       continue;
@@ -250,7 +250,7 @@ export function captionForFile(file: string, allFiles?: string[]): string {
   }
 }
 
-/** Same labels as static R2 hub cards (`session_label` in booth Rust). */
+/** Same labels as static hub cards (`session_label` in booth Rust). */
 export function sessionLabel(sessionId: string): string {
   const parts = sessionId.split("-");
   if (parts.length >= 2) {

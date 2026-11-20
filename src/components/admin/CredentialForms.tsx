@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AiConfigInput, AiConfigPublic, CloudConfigInput, CloudConfigPublic, ConfigSource } from "@/lib/api/types";
 
-/** R2 bucket credentials. Secret fields may be left blank on update to keep what is stored. */
+/** Cloud gallery bucket credentials. Secret fields may be left blank on update to keep what is stored. */
 export function CloudConfigForm({
   current,
   source,
@@ -55,13 +55,13 @@ export function CloudConfigForm({
     <form className="space-y-4" onSubmit={form.handleSubmit((values) => onSave(values))}>
       {inherited && (
         <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
-          <span className="font-semibold text-emerald-200">Linked to organization R2</span>
+          <span className="font-semibold text-emerald-200">Linked to organization cloud gallery</span>
           <span className="mt-1 block text-xs font-normal text-emerald-100/80">
             Bucket <strong className="font-mono">{current?.bucketName}</strong>
             {current?.publicGalleryDomain ? (
               <>
                 {" "}
-                · R2 fallback <strong className="font-mono">{current.publicGalleryDomain}</strong>
+                · Bucket fallback <strong className="font-mono">{current.publicGalleryDomain}</strong>
               </>
             ) : (
               <span className="mt-1 block text-xs font-normal text-emerald-100/70">Guest QRs use majaabooth.my</span>
@@ -91,13 +91,13 @@ export function CloudConfigForm({
         </p>
       )}
       <FormField
-        label="Cloudflare account ID or R2 endpoint"
+        label="Cloudflare account ID or storage endpoint"
         error={errors.accountOrEndpoint?.message}
         hint={inherited ? "Optional until you save a booth-only override" : keep}
       >
         <Input
           className="bg-background/60"
-          placeholder={inherited ? current?.endpointHint ?? "https://<account>.r2.cloudflarestorage.com" : "https://<account>.r2.cloudflarestorage.com"}
+          placeholder={inherited ? current?.endpointHint ?? "Cloudflare account ID or S3 endpoint" : "Cloudflare account ID or S3 endpoint"}
           readOnly={false}
           {...form.register("accountOrEndpoint")}
         />
@@ -112,24 +112,24 @@ export function CloudConfigForm({
         <Input className="bg-background/60" type="password" autoComplete="off" {...form.register("secretAccessKey")} />
       </FormField>
       <FormField
-        label="R2 public domain (optional)"
+        label="Public gallery domain (optional)"
         error={errors.publicGalleryDomain?.message}
         hint={
           inherited
             ? "Optional backup host for static gallery HTML on the bucket. Guest QRs use majaabooth.my."
-            : "Optional. pub-….r2.dev or a bucket custom domain — fallback if majaabooth.my is down."
+            : "Optional. Cloudflare public bucket URL or a custom domain — fallback if majaabooth.my is down."
         }
       >
         <Input
           className="bg-background/60"
-          placeholder="pub-xxxx.r2.dev (optional)"
+          placeholder="https://your-bucket.example.com (optional)"
           readOnly={inherited}
           {...form.register("publicGalleryDomain")}
         />
       </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving}>
-          {inherited ? "Save booth-only R2 override" : "Save R2 configuration"}
+          {inherited ? "Save booth-only cloud override" : "Save cloud gallery configuration"}
         </Button>
         {deviceOverride && onClear && (
           <Button type="button" variant="ghost" disabled={saving} onClick={onClear}>

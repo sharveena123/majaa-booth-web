@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Sparkles, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { AiConfigForm, CloudConfigForm } from "@/components/admin/CredentialForms";
 import { GalleryShareLinksForm } from "@/components/admin/GalleryShareLinksForm";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
@@ -21,7 +21,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { resetOnboarding } from "@/hooks/use-onboarding";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard/settings/")({
@@ -29,7 +28,6 @@ export const Route = createFileRoute("/dashboard/settings/")({
 });
 
 function SettingsPage() {
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const { user, logout } = useAuth();
   const orgId = useOrganizationId();
@@ -58,7 +56,7 @@ function SettingsPage() {
     mutationFn: (values: CloudConfigInput) => api.saveCloudConfig(orgId, values),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cloud", orgId] });
-      toast.success("R2 saved for your organization. Linked booths use these keys on their next check-in.");
+      toast.success("Cloud gallery saved for your organization. Linked booths use these keys on their next check-in.");
     },
     onError: onConfigError,
   });
@@ -80,20 +78,6 @@ function SettingsPage() {
       toast.success("AI config saved for your organization. Linked booths use it on their next check-in.");
     },
     onError: onConfigError,
-  });
-
-  const exportMutation = useMutation({
-    mutationFn: () => api.exportSubscriberData(orgId),
-    onSuccess: (bundle) => {
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `majaa-export-${orgId}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success("Export downloaded");
-    },
   });
 
   return (
@@ -144,7 +128,7 @@ function SettingsPage() {
           </p>
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div>
-              <h3 className="mb-3 text-sm font-medium">R2 bucket (guest galleries)</h3>
+              <h3 className="mb-3 text-sm font-medium">Cloud bucket (guest galleries)</h3>
               <CloudConfigForm current={cloud} saving={saveCloud.isPending} onSave={(v) => saveCloud.mutateAsync(v)} />
             </div>
             <div>
@@ -156,26 +140,7 @@ function SettingsPage() {
 
         <section className="glass rounded-2xl p-5 lg:col-span-2">
           <h2 className="text-sm font-semibold">Data & account</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Export includes organization profile, authorized devices, and cloud configuration status (never secrets).
-          </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            {user && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  resetOnboarding(user.id);
-                  toast.message("Product tour will open on the overview.");
-                  navigate({ to: "/dashboard" });
-                }}
-              >
-                <Sparkles className="mr-2 h-4 w-4" /> Replay product tour
-              </Button>
-            )}
-            <Button variant="secondary" onClick={() => exportMutation.mutate()} disabled={exportMutation.isPending}>
-              <Download className="mr-2 h-4 w-4" /> Export JSON
-            </Button>
-
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">

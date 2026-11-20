@@ -5,7 +5,7 @@
  */
 type WorkerEnv = { GALLERY_ASSET_ORIGIN?: string };
 
-/** Upstream R2 public base when running on the Cloudflare Worker (SSR). */
+/** Upstream gallery bucket public base when running on the Cloudflare Worker (SSR). */
 function workerGalleryUpstream(): string | undefined {
   const env = (globalThis as { __env__?: WorkerEnv }).__env__;
   const base = env?.GALLERY_ASSET_ORIGIN?.trim();

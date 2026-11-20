@@ -49,11 +49,28 @@ function isErrorLike(value: unknown): value is Error {
   return value instanceof Error;
 }
 
+/** Client closed the tab or Vite cancelled SSR before the response finished (common in dev). */
+export function isBenignClientDisconnect(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current != null; depth++) {
+    if (current instanceof Error) {
+      const code = (current as Error & { code?: string }).code;
+      if (current.message === "aborted" || code === "ECONNRESET" || code === "EPIPE") return true;
+      current = current.cause;
+      continue;
+    }
+    if (typeof current === "string" && /aborted/i.test(current)) return true;
+    break;
+  }
+  return false;
+}
+
 // Wrap console.error so errors logged by any layer — including h3's internal
 // unhandled-error logging, which this file cannot hook directly — are both
 // recorded for consumeLastCapturedError and expanded before serialization.
 const originalConsoleError = console.error.bind(console);
 console.error = (...args: unknown[]) => {
+  if (args.some((arg) => isBenignClientDisconnect(arg))) return;
   const expanded = args.map((arg) => {
     if (!isErrorLike(arg)) return arg;
     record(arg);

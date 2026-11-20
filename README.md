@@ -100,7 +100,7 @@ The real backend lives in [`../majaa-control-api`](../majaa-control-api/README.m
 - JWT or session auth with role claims
 - Organization-scoped orders and machines APIs
 - Device claim/replace/delete with pairing codes
-- Encrypted R2 credential storage (never return secrets)
+- Encrypted cloud gallery credential storage (never return secrets)
 - Heartbeat-based online status
 - License lock and feature entitlement enforcement on booth clients
 

@@ -1,7 +1,7 @@
 import type { ConfigSource } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
-/** Whether R2 / Workers AI is effectively linked for this booth (org or device override). */
+/** Whether cloud gallery / Workers AI is effectively linked for this booth (org or device override). */
 export function ConfigSourceBadge({
   source,
   configured,

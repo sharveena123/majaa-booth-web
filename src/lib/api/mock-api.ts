@@ -367,6 +367,15 @@ export const mockApi = {
     return current;
   },
 
+  async replaceOrgDevice(orgId: string, deviceId: string, input: ReplaceDeviceInput): Promise<Device> {
+    await delay();
+    const db = getMockDb();
+    const current = db.devices.find((d) => d.id === deviceId);
+    if (!current) notFound("Device not found");
+    assertOrgAccess(orgId, current.organizationId);
+    return mockApi.replaceDevice(deviceId, input);
+  },
+
   async updateDevice(id: string, patch: DevicePatch): Promise<Device> {
     await delay();
     const db = getMockDb();
