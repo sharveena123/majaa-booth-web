@@ -3,9 +3,19 @@ import "./lib/error-capture";
 import { consumeLastCapturedError, isBenignClientDisconnect } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { isGalleryObjectPath } from "./lib/gallery/object-path";
-import { buildDownloadAllZipResponse, canBuildDownloadAllZip } from "./lib/gallery/download-all-zip";
+import { fetchEphemeralDownloadStatus, startEphemeralDownloadBuild } from "./lib/gallery/ephemeral-download";
 import {
-  resolveGalleryAssetOrigin,
+  attachmentContentDisposition,
+  eventAllZipVolumeFromFilename,
+  eventAllLegacyMetaObjectPath,
+  eventAllMetaObjectPath,
+  eventZipDownloadFilename,
+} from "./lib/gallery/event-zip-download";
+import {
+  fetchPlatformGalleryObject,
+  mergeGalleryWorkerEnv,
+  resolveGalleryDelivery,
+  type GalleryDelivery,
   type GalleryWorkerEnv,
 } from "./lib/gallery/resolve-asset-origin";
 
@@ -67,7 +77,7 @@ type WorkerEnv = GalleryWorkerEnv;
 
 function workerBindings(env?: WorkerEnv): WorkerEnv {
   const fromGlobal = (globalThis as { __env__?: WorkerEnv }).__env__;
-  return { ...fromGlobal, ...env };
+  return mergeGalleryWorkerEnv({ ...fromGlobal, ...env });
 }
 
 function eventPrefixFromGalleryPath(pathname: string): string | null {
@@ -75,20 +85,107 @@ function eventPrefixFromGalleryPath(pathname: string): string | null {
   return seg ?? null;
 }
 
-/** Serve hub.json + session media from each org's gallery bucket public domain (resolved per event prefix). */
-async function handleDownloadAllZip(request: Request, env?: WorkerEnv): Promise<Response | null> {
-  if (request.method !== "GET" && request.method !== "HEAD") return null;
-  const match = new URL(request.url).pathname.match(/^\/([^/]+)\/download-all\.zip$/i);
-  if (!match?.[1]) return null;
+async function handleDownloadAllApi(request: Request, env?: WorkerEnv): Promise<Response | null> {
+  const url = new URL(request.url);
+  const statusMatch = url.pathname.match(/^\/([^/]+)\/download-all\/status$/i);
+  const startMatch = url.pathname.match(/^\/([^/]+)\/download-all\/start$/i);
+  if (!statusMatch?.[1] && !startMatch?.[1]) return null;
+  const prefix = (statusMatch?.[1] ?? startMatch?.[1])!;
   const bindings = workerBindings(env);
-  if (request.method === "HEAD") {
-    const ok = await canBuildDownloadAllZip(match[1], bindings);
-    return new Response(null, {
-      status: ok ? 200 : 404,
-      headers: { "content-type": "application/zip", "cache-control": "no-store" },
-    });
+
+  if (statusMatch && request.method === "GET") {
+    const delivery = await resolveGalleryDelivery(prefix, bindings);
+    if (!delivery) {
+      return Response.json({ status: "missing", error: "No gallery storage for this event." }, { status: 404 });
+    }
+    const manifestPath = `/${encodeURIComponent(prefix)}/download-manifest.json`;
+    const manifestRes =
+      delivery.mode === "platform"
+        ? await fetchPlatformGalleryObject(prefix, manifestPath, bindings, { cf: { cacheTtl: 30 } })
+        : await fetch(`${delivery.origin}${manifestPath}`, { cf: { cacheTtl: 30 } });
+    if (!manifestRes.ok) {
+      return Response.json({ status: "missing", error: "Download manifest not found." }, { status: 404 });
+    }
+    const manifest = (await manifestRes.json()) as object;
+    const { normalizeDownloadManifest } = await import("./lib/gallery/download-manifest");
+    const normalized = normalizeDownloadManifest(manifest as Parameters<typeof normalizeDownloadManifest>[0]);
+    const status = await fetchEphemeralDownloadStatus(prefix, normalized, bindings);
+    return Response.json(status, { headers: { "cache-control": "no-store" } });
   }
-  return buildDownloadAllZipResponse(match[1], bindings);
+
+  if (startMatch && request.method === "POST") {
+    const started = await startEphemeralDownloadBuild(prefix, bindings);
+    if (!started.ok) {
+      return Response.json({ status: "error", message: started.error }, { status: 503 });
+    }
+    return Response.json({ status: started.status ?? "building" });
+  }
+
+  return new Response("Method not allowed", { status: 405 });
+}
+
+const EVENT_ZIPS_FOLDER = "event-zips";
+
+/** Public URL `/{prefix}/event-all.zip` or `event-all-2.zip`; durable copy under `event-zips/{prefix}/`. */
+function eventAllZipUpstreamPaths(pathname: string): { publicPath: string; durablePath: string; legacyPath: string } | null {
+  const m = pathname.match(/^\/([^/]+)\/(event-all(?:-\d+)?\.zip)$/i);
+  if (!m) return null;
+  const prefix = m[1];
+  const file = m[2];
+  return {
+    publicPath: pathname,
+    durablePath: `/${EVENT_ZIPS_FOLDER}/${prefix}/${file}`,
+    legacyPath: `/${prefix}/${file}`,
+  };
+}
+
+async function fetchGalleryUpstream(
+  request: Request,
+  upstreamBase: string,
+  upstreamPath: string,
+  method?: string,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const m = method ?? request.method;
+  return fetch(`${upstreamBase}${upstreamPath}${url.search}`, { method: m, redirect: "follow" });
+}
+
+async function applyEventZipDownloadFilename(
+  zipFile: string,
+  prefix: string,
+  delivery: GalleryDelivery,
+  bindings: GalleryWorkerEnv,
+  request: Request,
+  headers: Headers,
+): Promise<void> {
+  if (headers.has("content-disposition")) return;
+  const volume = eventAllZipVolumeFromFilename(zipFile);
+  const metaPaths = [
+    eventAllMetaObjectPath(prefix, volume),
+    eventAllLegacyMetaObjectPath(prefix, volume),
+  ].filter((p): p is string => Boolean(p));
+
+  let metaRes: Response | null = null;
+  for (const metaPath of metaPaths) {
+    const res =
+      delivery.mode === "platform"
+        ? await fetchPlatformGalleryObject(prefix, metaPath, bindings, { method: "GET" })
+        : await fetchGalleryUpstream(request, delivery.origin, metaPath, "GET");
+    if (res.ok) {
+      metaRes = res;
+      break;
+    }
+  }
+  if (!metaRes?.ok) return;
+  try {
+    const meta = (await metaRes.json()) as { eventName?: string; volume?: number };
+    const eventName = meta.eventName?.trim() || "event";
+    const vol = meta.volume ?? volume;
+    const filename = eventZipDownloadFilename(eventName, vol);
+    headers.set("content-disposition", attachmentContentDisposition(filename));
+  } catch {
+    /* keep upstream response */
+  }
 }
 
 async function proxyGalleryObject(request: Request, env?: WorkerEnv): Promise<Response | null> {
@@ -98,12 +195,39 @@ async function proxyGalleryObject(request: Request, env?: WorkerEnv): Promise<Re
   const prefix = eventPrefixFromGalleryPath(url.pathname);
   if (!prefix) return null;
   const bindings = workerBindings(env);
-  const upstreamBase = await resolveGalleryAssetOrigin(prefix, bindings);
-  if (!upstreamBase) return null;
-  const upstream = `${upstreamBase}${url.pathname}${url.search}`;
-  const res = await fetch(upstream, { method: request.method, redirect: "follow" });
+  const delivery = await resolveGalleryDelivery(prefix, bindings);
+  if (!delivery) return null;
+
+  const zipPaths = eventAllZipUpstreamPaths(url.pathname);
+  let res: Response;
+  if (delivery.mode === "platform") {
+    if (zipPaths) {
+      res = await fetchPlatformGalleryObject(prefix, zipPaths.durablePath, bindings, {
+        method: request.method,
+      });
+      if (res.status === 404) {
+        res = await fetchPlatformGalleryObject(prefix, zipPaths.legacyPath, bindings, {
+          method: request.method,
+        });
+      }
+    } else {
+      res = await fetchPlatformGalleryObject(prefix, url.pathname, bindings, { method: request.method });
+    }
+  } else if (zipPaths) {
+    res = await fetchGalleryUpstream(request, delivery.origin, zipPaths.durablePath);
+    if (res.status === 404) {
+      res = await fetchGalleryUpstream(request, delivery.origin, zipPaths.legacyPath);
+    }
+  } else {
+    res = await fetchGalleryUpstream(request, delivery.origin, url.pathname);
+  }
+
   const headers = new Headers(res.headers);
   headers.set("access-control-allow-origin", "*");
+  if (zipPaths && res.ok) {
+    const zipFile = zipPaths.publicPath.split("/").pop() ?? "event-all.zip";
+    await applyEventZipDownloadFilename(zipFile, prefix, delivery, bindings, request, headers);
+  }
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
@@ -111,8 +235,8 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const bindings = (env ?? {}) as WorkerEnv | undefined;
-      const downloadAll = await handleDownloadAllZip(request, bindings);
-      if (downloadAll) return downloadAll;
+      const downloadAllApi = await handleDownloadAllApi(request, bindings);
+      if (downloadAllApi) return downloadAllApi;
 
       const proxied = await proxyGalleryObject(request, bindings);
       if (proxied) return proxied;

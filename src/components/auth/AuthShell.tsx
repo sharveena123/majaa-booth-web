@@ -22,7 +22,6 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <div className="mt-8">{children}</div>
         </div>
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          Mock authentication for development only — not secure for production.
         </p>
       </div>
     </main>

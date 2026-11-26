@@ -222,6 +222,19 @@ export function animationDownloadMp4Label(stem: string): string {
   return stem === "video" ? "Download video" : "Download video (MP4)";
 }
 
+/** Same filenames as booth `is_photostrip_share_file` — tall strip layout on guest share pages. */
+export function isPhotostripShareFile(file: string): boolean {
+  switch (file.toLowerCase()) {
+    case "composite.jpg":
+    case "ai_print.jpg":
+    case "print.jpg":
+    case "lenticular_print.jpg":
+      return true;
+    default:
+      return false;
+  }
+}
+
 export function captionForFile(file: string, allFiles?: string[]): string {
   const stem = file.includes(".") ? file.slice(0, file.lastIndexOf(".")) : file;
   if (stem === "lenticular_predefined") return "Photo";

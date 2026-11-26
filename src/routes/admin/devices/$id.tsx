@@ -295,6 +295,51 @@ function AdminDeviceDetailPage() {
               checked={!!device.forceCompressionMode}
               onCheckedChange={(forceCompressionMode) => updateMutation.mutate({ forceCompressionMode })}
             />
+            <ToggleRow
+              label="Use public link for guest QR"
+              description="Guest gallery QR and share links use the booth R2 public domain. Hides this toggle in the booth app and subscriber dashboard; operators cannot turn this off."
+              checked={!!device.forceGalleryR2PublicLinks}
+              onCheckedChange={(forceGalleryR2PublicLinks) => updateMutation.mutate({ forceGalleryR2PublicLinks })}
+            />
+            <ToggleRow
+              label="Manage cloud auto-delete"
+              description="When on, auto-delete settings are set here and hidden in the booth App settings. Applies on the booth's next heartbeat or Check now."
+              checked={!!device.manageCloudAutoDelete}
+              onCheckedChange={(manageCloudAutoDelete) => updateMutation.mutate({ manageCloudAutoDelete })}
+            />
+            {!!device.manageCloudAutoDelete && (
+              <div className="ml-1 space-y-3 rounded-xl border border-border/60 bg-background/30 p-4">
+                <ToggleRow
+                  label="Auto delete from cloud"
+                  description="Remove event galleries from R2 after the set number of days. Local events are kept."
+                  checked={!!device.cloudAutoDeleteEnabled}
+                  onCheckedChange={(cloudAutoDeleteEnabled) => updateMutation.mutate({ cloudAutoDeleteEnabled })}
+                />
+                {device.cloudAutoDeleteEnabled && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">Days until cloud gallery is removed</p>
+                      <p className="text-xs text-muted-foreground">1–3650 days</p>
+                    </div>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={3650}
+                      className="w-28 bg-background/60"
+                      defaultValue={device.cloudAutoDeleteAfterDays ?? 30}
+                      key={`auto-delete-days-${device.cloudAutoDeleteAfterDays}-${device.id}`}
+                      onBlur={(e) => {
+                        const raw = Number(e.target.value);
+                        const days = Number.isFinite(raw) ? Math.max(1, Math.min(3650, Math.round(raw))) : 30;
+                        if (days !== device.cloudAutoDeleteAfterDays) {
+                          updateMutation.mutate({ cloudAutoDeleteAfterDays: days });
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>
                 {device.featuresInherited

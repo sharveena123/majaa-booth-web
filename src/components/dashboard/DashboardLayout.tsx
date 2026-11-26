@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, LogOut, Menu, Search } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/marketing/primitives";
 import { useAuth } from "@/contexts/auth-context";
@@ -35,14 +35,12 @@ export function DashboardLayout({
   title,
   breadcrumb,
   children,
-  showSearch = true,
 }: {
   variant: "subscriber" | "admin";
   nav: readonly NavItem[];
   title: string;
   breadcrumb?: string;
   children: ReactNode;
-  showSearch?: boolean;
 }) {
   const { user, logout } = useAuth();
   const { ready: orgReady } = useOrganizationContext();
@@ -203,18 +201,6 @@ export function DashboardLayout({
             <p className="truncate text-sm font-semibold">{title}</p>
             {breadcrumb && <p className="truncate text-xs text-muted-foreground">{breadcrumb}</p>}
           </div>
-
-          {showSearch && (
-            <div className="hidden max-w-xs flex-1 items-center gap-2 rounded-full border border-border bg-background/50 px-3 py-2 text-sm text-muted-foreground md:flex">
-              <Search className="h-4 w-4 shrink-0" />
-              <span className="truncate">Search…</span>
-            </div>
-          )}
-
-          <Button variant="ghost" size="icon" className="relative hidden shrink-0 sm:inline-flex">
-            <Bell className="h-5 w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-highlight lg:animate-pulse-dot" />
-          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -6,10 +6,15 @@ import { GalleryNotFound } from "@/components/gallery/GalleryNotFound";
 import type { DownloadManifest } from "@/lib/gallery/download-manifest";
 import type { HubLoadResult } from "@/lib/gallery/types";
 
-export async function loadEventHubBulk(eventPrefix: string, queryClient?: QueryClient) {
+export async function loadEventHubBulk(
+  eventPrefix: string,
+  queryClient?: QueryClient,
+  opts?: { includeDownloadManifest?: boolean },
+) {
+  const includeManifest = opts?.includeDownloadManifest !== false;
   const [hub, downloadManifest] = await Promise.all([
     fetchEventHub(eventPrefix),
-    fetchDownloadManifest(eventPrefix),
+    includeManifest ? fetchDownloadManifest(eventPrefix) : Promise.resolve(null),
   ]);
   if (queryClient) {
     primeGalleryHubCache(queryClient, eventPrefix, hub);
@@ -35,10 +40,12 @@ export function EventHubBulkView({
   hub,
   downloadManifest,
   eventPrefix,
+  showDownloadAll = false,
 }: {
   hub: HubLoadResult;
   downloadManifest: DownloadManifest | null;
   eventPrefix: string;
+  showDownloadAll?: boolean;
 }) {
   if (hub.status === "not_found") return <GalleryNotFound />;
   if (hub.status === "pending") return <GalleryNotFound variant="pending" />;
@@ -47,7 +54,7 @@ export function EventHubBulkView({
       manifest={hub.manifest}
       eventPrefix={eventPrefix}
       downloadManifest={downloadManifest}
-      showDownloadAll
+      showDownloadAll={showDownloadAll}
     />
   );
 }

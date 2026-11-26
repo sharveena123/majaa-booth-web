@@ -41,7 +41,7 @@ function MachinesPage() {
   }, [data, search, statusFilter]);
 
   return (
-    <DashboardLayout variant="subscriber" nav={subscriberNav} title="Machines" breadcrumb="Your linked booths — edit labels on each machine page">
+    <DashboardLayout variant="subscriber" nav={subscriberNav} title="Machines" breadcrumb="Your linked booths">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <Input
           placeholder="Search machines…"

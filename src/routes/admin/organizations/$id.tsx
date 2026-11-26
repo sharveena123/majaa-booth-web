@@ -226,15 +226,16 @@ function OrganizationDetailPage() {
         </section>
 
         <section className="glass rounded-2xl p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold">Guest session page links</h2>
+          <h2 className="text-sm font-semibold">Guest session page </h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Optional website and WhatsApp buttons on guest session share pages. Synced to linked booths via check-in and hub.json.
+            Optional header , website and WhatsApp buttons on guest session share pages.
           </p>
           <div className="mt-4 max-w-lg">
             <GalleryShareLinksForm
-              key={`${org.galleryShareWebsiteUrl ?? ""}|${org.galleryShareWhatsappUrl ?? ""}`}
+              key={`${org.galleryMarqueeHeaderText ?? ""}|${org.galleryShareWebsiteUrl ?? ""}|${org.galleryShareWhatsappUrl ?? ""}`}
               websiteUrl={org.galleryShareWebsiteUrl ?? ""}
               whatsappUrl={org.galleryShareWhatsappUrl ?? ""}
+              marqueeHeaderText={org.galleryMarqueeHeaderText ?? ""}
               saving={updateMutation.isPending}
               onSave={async (v) => {
                 await updateMutation.mutateAsync(v);

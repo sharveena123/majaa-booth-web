@@ -105,15 +105,19 @@ function normalizeHubManifest(
   const whatsappUrl = (r.galleryShareWhatsappUrl ?? r.gallery_share_whatsapp_url ?? "").trim();
   const shareLinks =
     websiteUrl || whatsappUrl ? { websiteUrl: websiteUrl || undefined, whatsappUrl: whatsappUrl || undefined } : undefined;
+  const marqueeRaw =
+    (raw as { marqueeHeaderText?: string }).marqueeHeaderText ??
+    (raw as { marquee_header_text?: string }).marquee_header_text;
   const orgRaw = raw.organizationName ?? (raw as { organization_name?: string }).organization_name;
-  const organizationName = typeof orgRaw === "string" ? orgRaw.trim() : "";
+  const marqueeHeaderText = (typeof marqueeRaw === "string" ? marqueeRaw : typeof orgRaw === "string" ? orgRaw : "")
+    .trim();
   return {
     eventName: raw.eventName ?? (raw as { event_name?: string }).event_name ?? "Gallery",
     eventId: raw.eventId ?? (raw as { event_id?: string }).event_id ?? "",
     prefix: raw.prefix ?? "",
     updatedAt: raw.updatedAt ?? (raw as { updated_at?: string }).updated_at ?? "",
     sessions,
-    organizationName: organizationName || undefined,
+    marqueeHeaderText: marqueeHeaderText || undefined,
     shareLinks,
   };
 }

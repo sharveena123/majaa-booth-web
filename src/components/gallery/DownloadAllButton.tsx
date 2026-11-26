@@ -1,13 +1,44 @@
 import { useState } from "react";
 import JSZip from "jszip";
+import {
+  describeArchiveBuildProgress,
+  eventAllZipPath,
+  fetchArchiveStatusForBrowser,
+  headEventAllZip,
+  type ArchiveBuildProgress,
+} from "@/lib/gallery/ephemeral-download";
+import { DEFAULT_GALLERY_CONTROL_API_URL } from "@/lib/gallery/resolve-asset-origin";
 import { galleryAssetUrl } from "@/lib/gallery/constants";
 import type { DownloadManifest } from "@/lib/gallery/download-manifest";
+import { CLOUD_BUILD_MAX_BYTES, manifestTotalBytes, useCloudEphemeralZip } from "@/lib/gallery/download-all-policy";
 
 function safeZipStem(name: string): string {
   return name.replace(/[^\w.-]+/g, "_").slice(0, 80) || "event";
 }
 
-const STREAMING_ZIP_MIN_FILES = 12;
+const EVENT_ALL_ZIP_MAX_BYTES = 350_000_000;
+const POLL_MS = 2000;
+/** ~5 minutes before giving up on cloud build */
+const POLL_MAX_ATTEMPTS = 150;
+const STUCK_WITHOUT_STATUS_ATTEMPTS = 30;
+
+type EphemeralStatus = {
+  status: string;
+  downloadPath?: string;
+  zipBytes?: number;
+  error?: string;
+  progress?: ArchiveBuildProgress;
+};
+
+function triggerFileDownload(path: string, filename: string) {
+  const a = document.createElement("a");
+  a.href = path;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 function triggerBlobDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -24,16 +55,50 @@ function triggerBlobDownload(blob: Blob, filename: string) {
   }, 120_000);
 }
 
-function startStreamingZipDownload(eventPrefix: string, eventName: string) {
-  const stem = safeZipStem(eventName);
-  const path = `/${encodeURIComponent(eventPrefix)}/download-all.zip`;
-  const a = document.createElement("a");
-  a.href = path;
-  a.download = `${stem}-all.zip`;
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+function buildingMessage(status: EphemeralStatus, waitingForStatus: boolean): string {
+  const detailed = describeArchiveBuildProgress(status.progress);
+  if (detailed) return detailed;
+  if (waitingForStatus) return "Build started — waiting for cloud status…";
+  if (status.status === "building") return "Preparing archive on cloud storage…";
+  return "Preparing archive…";
+}
+
+async function fetchDownloadAllStatus(eventPrefix: string, manifest: DownloadManifest): Promise<EphemeralStatus> {
+  try {
+    const res = await fetch(`/${encodeURIComponent(eventPrefix)}/download-all/status`, { cache: "no-store" });
+    if (res.ok) return (await res.json()) as EphemeralStatus;
+  } catch {
+    /* Vite dev: route may not exist */
+  }
+  return fetchArchiveStatusForBrowser(eventPrefix, manifest);
+}
+
+async function startDownloadAllBuild(eventPrefix: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/${encodeURIComponent(eventPrefix)}/download-all/start`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    const body = (await res.json().catch(() => ({}))) as { message?: string };
+    if (res.ok) return { ok: true };
+    if (res.status !== 404) return { ok: false, error: body.message ?? `Start failed (${res.status})` };
+  } catch {
+    /* fall through to control API */
+  }
+  const api = DEFAULT_GALLERY_CONTROL_API_URL.replace(/\/$/, "");
+  try {
+    const res = await fetch(`${api}/v1/public/gallery/download-all/start`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prefix: eventPrefix }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { message?: string };
+    if (!res.ok) return { ok: false, error: body.message ?? `Start failed (${res.status})` };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not start archive build" };
+  }
 }
 
 export function DownloadAllButton({
@@ -47,6 +112,11 @@ export function DownloadAllButton({
   const [progress, setProgress] = useState<string | null>(null);
 
   if (manifest.files.length === 0) return null;
+
+  const totalBytes = manifestTotalBytes(manifest);
+  const cloudZip = useCloudEphemeralZip(manifest);
+  const zipStem = safeZipStem(manifest.eventName);
+  const zipName = `${zipStem}-all.zip`;
 
   const runClientZip = async () => {
     setBusy(true);
@@ -71,7 +141,7 @@ export function DownloadAllButton({
       }
       setProgress("Building ZIP…");
       const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-      triggerBlobDownload(blob, `${safeZipStem(manifest.eventName)}-all.zip`);
+      triggerBlobDownload(blob, zipName);
       setProgress(`Download started (${added} file${added === 1 ? "" : "s"}). Check your Downloads folder.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "unknown error";
@@ -82,30 +152,96 @@ export function DownloadAllButton({
     }
   };
 
-  const run = async () => {
-    if (manifest.files.length >= STREAMING_ZIP_MIN_FILES) {
-      setBusy(true);
-      setProgress("Starting download… Keep this tab open until your browser shows the ZIP.");
-      try {
-        const probe = await fetch(`/${encodeURIComponent(eventPrefix)}/download-all.zip`, { method: "HEAD" });
-        if (probe.ok) {
-          startStreamingZipDownload(eventPrefix, manifest.eventName);
+  const runEphemeralDownload = async () => {
+    setBusy(true);
+    const boothOnly = totalBytes > CLOUD_BUILD_MAX_BYTES;
+    try {
+      if (totalBytes <= EVENT_ALL_ZIP_MAX_BYTES && (await headEventAllZip(eventPrefix))) {
+        triggerFileDownload(eventAllZipPath(eventPrefix), zipName);
+        setProgress("Download started (pre-built archive from booth sync).");
+        return;
+      }
+
+      let status = await fetchDownloadAllStatus(eventPrefix, manifest);
+      if (status.status === "ready" && status.downloadPath) {
+        triggerFileDownload(status.downloadPath, zipName);
+        setProgress("Download started. Check your browser’s download bar.");
+        return;
+      }
+
+      let waitingForStatus = false;
+      if (status.status === "stale" || status.status === "missing" || status.status === "failed") {
+        if (boothOnly) {
+          const gb = (totalBytes / 1e9).toFixed(1);
+          setProgress(
+            status.error ??
+              `This event is ~${gb} GB. Cloud cannot build it here. In the booth app: Event settings → Cloud sync → Build guest download ZIP, then press Download all again.`,
+          );
           return;
         }
-      } catch {
-        /* local dev without worker route */
-      } finally {
-        setBusy(false);
+        setProgress("Starting archive on cloud storage…");
+        const started = await startDownloadAllBuild(eventPrefix);
+        if (!started.ok) {
+          setProgress(started.error ?? "Could not start archive build.");
+          return;
+        }
+        waitingForStatus = true;
+      } else if (status.status === "building") {
+        setProgress(buildingMessage(status, false));
       }
-      setProgress("Large download needs the deployed gallery app. Try again on majaabooth.my.");
-      window.setTimeout(() => setProgress(null), 12_000);
-      return;
+
+      for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
+        await new Promise((r) => window.setTimeout(r, POLL_MS));
+        status = await fetchDownloadAllStatus(eventPrefix, manifest);
+        if (waitingForStatus && status.status === "missing" && i >= STUCK_WITHOUT_STATUS_ATTEMPTS) {
+          setProgress(
+            "Cloud build did not start. In Majaa admin, set org Cloud & R2 keys, then sync the event hub from the booth and try again.",
+          );
+          return;
+        }
+        if (status.status === "ready" && status.downloadPath) {
+          triggerFileDownload(status.downloadPath, zipName);
+          const gb = status.zipBytes ? ` (${(status.zipBytes / 1e9).toFixed(2)} GB)` : "";
+          setProgress(`Download started${gb}. Extra copy is removed automatically after the download window.`);
+          return;
+        }
+        if (status.status === "failed") {
+          setProgress(status.error ?? "Archive build failed.");
+          return;
+        }
+        if (status.status === "building") {
+          waitingForStatus = false;
+          setProgress(buildingMessage(status, false));
+        } else if (waitingForStatus) {
+          setProgress(buildingMessage(status, true));
+        }
+      }
+      setProgress(
+        status.error ??
+          "Archive timed out. Sync the event hub from the booth, or use booth App → build download ZIP for this event.",
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "unknown error";
+      setProgress(`Download all failed (${msg}).`);
+    } finally {
+      setBusy(false);
+      window.setTimeout(() => setProgress(null), 20_000);
     }
-    await runClientZip();
   };
 
+  const run = async () => {
+    if (!cloudZip) {
+      await runClientZip();
+      return;
+    }
+    await runEphemeralDownload();
+  };
+
+  const totalLabel =
+    totalBytes > 0 ? ` · ~${(totalBytes / 1e6).toFixed(0)} MB` : ` · ${manifest.files.length} files`;
+
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3">
+    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <button
         type="button"
         disabled={busy}
@@ -114,7 +250,15 @@ export function DownloadAllButton({
       >
         {busy ? "Please wait…" : "Download all"}
       </button>
-      {progress ? <p className="text-sm text-purple-200/85">{progress}</p> : null}
+      {progress ? (
+        <p className="text-sm text-purple-200/85" role="status" aria-live="polite">
+          {progress}
+        </p>
+      ) : cloudZip ? (
+        <p className="text-sm text-purple-200/70">One ZIP{totalLabel} (cloud)</p>
+      ) : (
+        <p className="text-sm text-purple-200/70">One ZIP{totalLabel}</p>
+      )}
     </div>
   );
 }

@@ -222,6 +222,8 @@ html {
 @utility animate-drift { animation: drift 18s ease-in-out infinite; }
 @utility animate-float { animation: float-y 6s ease-in-out infinite; }
 @utility animate-float-slow { animation: float-y 9s ease-in-out infinite; }
+/** Guest gallery share header — quicker bob than marketing float */
+@utility animate-share-float { animation: float-y 3.2s ease-in-out infinite; }
 @utility animate-pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
 
 @keyframes neon-flow-y {
@@ -306,6 +308,7 @@ html {
   .animate-drift,
   .animate-float,
   .animate-float-slow,
+  .animate-share-float,
   .animate-neon-flow-y,
   .animate-neon-flow-x,
   .animate-gradient-shift {

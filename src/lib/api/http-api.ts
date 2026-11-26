@@ -87,7 +87,13 @@ export const httpApi: MajaaApi = {
     request<Organization>("PATCH", `/v1/admin/organizations/${enc(id)}`, patch),
 
   /** Subscriber-safe org fields (gallery share links). */
-  patchOrganizationProfile: (orgId, patch: Pick<Organization, "galleryShareWebsiteUrl" | "galleryShareWhatsappUrl">) =>
+  patchOrganizationProfile: (
+    orgId,
+    patch: Pick<
+      Organization,
+      "galleryShareWebsiteUrl" | "galleryShareWhatsappUrl" | "galleryMarqueeHeaderText" | "galleryUseR2PublicLinks"
+    >,
+  ) =>
     request<Organization>("PATCH", `/v1/orgs/${enc(orgId)}`, patch),
 
   deleteOrganization: (id) => request<void>("DELETE", `/v1/admin/organizations/${enc(id)}`),
@@ -171,6 +177,7 @@ export const httpApi: MajaaApi = {
   deleteOrder: (orgId, id) => request<void>("DELETE", `/v1/orgs/${enc(orgId)}/orders/${enc(id)}`),
 
   getDashboardMetrics: (orgId) => get<DashboardMetrics>(`/v1/orgs/${enc(orgId)}/dashboard`),
+
 
   getRevenueReport(orgId, from?: string, to?: string) {
     const q = new URLSearchParams();

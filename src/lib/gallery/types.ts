@@ -14,8 +14,10 @@ export interface EventHubManifest {
   prefix: string;
   updatedAt: string;
   sessions: HubSessionEntry[];
-  /** Booth operator organization (from hub.json). */
+  /** @deprecated Legacy hubs; use marqueeHeaderText. */
   organizationName?: string | null;
+  /** Scrolling header on guest pages; empty = hidden. */
+  marqueeHeaderText?: string | null;
   shareLinks?: GalleryShareLinks;
 }
 

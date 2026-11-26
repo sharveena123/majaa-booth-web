@@ -128,7 +128,10 @@ export const mockApi = {
 
   async patchOrganizationProfile(
     orgId: string,
-    patch: Pick<Organization, "galleryShareWebsiteUrl" | "galleryShareWhatsappUrl">,
+    patch: Pick<
+      Organization,
+      "galleryShareWebsiteUrl" | "galleryShareWhatsappUrl" | "galleryMarqueeHeaderText" | "galleryUseR2PublicLinks"
+    >,
   ): Promise<Organization> {
     return mockApi.updateOrganization(orgId, patch);
   },
@@ -381,10 +384,25 @@ export const mockApi = {
     const db = getMockDb();
     const current = db.devices.find((d) => d.id === id);
     if (!current) notFound("Device not found");
-    const { features, linkedEmail, organizationId, isController, forceCompressionMode, ...rest } = patch;
+    const {
+      features,
+      linkedEmail,
+      organizationId,
+      isController,
+      forceCompressionMode,
+      forceGalleryR2PublicLinks,
+      manageCloudAutoDelete,
+      cloudAutoDeleteEnabled,
+      cloudAutoDeleteAfterDays,
+      ...rest
+    } = patch;
     Object.assign(current, rest);
     if (isController !== undefined) current.isController = isController;
     if (forceCompressionMode !== undefined) current.forceCompressionMode = forceCompressionMode;
+    if (forceGalleryR2PublicLinks !== undefined) current.forceGalleryR2PublicLinks = forceGalleryR2PublicLinks;
+    if (manageCloudAutoDelete !== undefined) current.manageCloudAutoDelete = manageCloudAutoDelete;
+    if (cloudAutoDeleteEnabled !== undefined) current.cloudAutoDeleteEnabled = cloudAutoDeleteEnabled;
+    if (cloudAutoDeleteAfterDays !== undefined) current.cloudAutoDeleteAfterDays = cloudAutoDeleteAfterDays;
     if (organizationId !== undefined) {
       const next = organizationId?.trim() || "";
       if (next && !db.organizations.some((o) => o.id === next)) badRequest("Invalid organization");

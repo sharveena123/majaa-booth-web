@@ -12,6 +12,11 @@ function OperatorEventHubRoute() {
   const { hub, downloadManifest } = Route.useLoaderData();
   const { eventPrefix } = Route.useParams();
   return (
-    <EventHubBulkView hub={hub} downloadManifest={downloadManifest} eventPrefix={eventPrefix} />
+    <EventHubBulkView
+      hub={hub}
+      downloadManifest={downloadManifest}
+      eventPrefix={eventPrefix}
+      showDownloadAll
+    />
   );
 }

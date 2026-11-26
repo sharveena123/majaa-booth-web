@@ -45,7 +45,7 @@ function SessionShareRoute() {
   return (
     <SessionShareView
       eventName={data.hub.manifest.eventName}
-      organizationName={data.hub.manifest.organizationName}
+      marqueeHeaderText={data.hub.manifest.marqueeHeaderText}
       eventPrefix={eventPrefix}
       sessionId={sessionId}
       files={data.files}

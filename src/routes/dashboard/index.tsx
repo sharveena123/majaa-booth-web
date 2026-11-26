@@ -12,7 +12,6 @@ import { useBoothMetricsRefetch } from "@/hooks/use-booth-metrics-refetch";
 import type { DashboardMetrics } from "@/lib/api/types";
 import { LoadingFade } from "@/components/ui/LoadingFade";
 import { useAuth } from "@/contexts/auth-context";
-
 export const Route = createFileRoute("/dashboard/")({
   component: DashboardOverviewPage,
 });

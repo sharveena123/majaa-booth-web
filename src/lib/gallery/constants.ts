@@ -28,3 +28,13 @@ export function galleryAssetUrl(prefix: string, ...parts: string[]): string {
   const path = [prefix, ...parts].map((p) => encodeURIComponent(p)).join("/");
   return `${base}/${path}`;
 }
+
+/** Guest share page for one session (used in session QR codes). */
+export function gallerySessionPageUrl(eventPrefix: string, sessionId: string): string {
+  const base =
+    typeof window !== "undefined" && window.location.origin
+      ? window.location.origin
+      : galleryAssetOrigin();
+  const path = [eventPrefix, sessionId].map((p) => encodeURIComponent(p)).join("/");
+  return `${base}/${path}/`;
+}

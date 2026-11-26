@@ -55,6 +55,8 @@ export interface Organization {
   /** Optional buttons on guest session share pages (pushed to booths via hub.json). */
   galleryShareWebsiteUrl?: string;
   galleryShareWhatsappUrl?: string;
+  galleryMarqueeHeaderText?: string;
+  galleryUseR2PublicLinks?: boolean;
 }
 
 export interface CloudConfigPublic {
@@ -131,6 +133,10 @@ export interface Device {
   recentActivity: { at: string; message: string }[];
   isController?: boolean;
   forceCompressionMode?: boolean;
+  forceGalleryR2PublicLinks?: boolean;
+  manageCloudAutoDelete?: boolean;
+  cloudAutoDeleteEnabled?: boolean;
+  cloudAutoDeleteAfterDays?: number;
 }
 
 export interface DevicePatch {
@@ -144,6 +150,10 @@ export interface DevicePatch {
   linkedEmail?: string | null;
   isController?: boolean;
   forceCompressionMode?: boolean;
+  forceGalleryR2PublicLinks?: boolean;
+  manageCloudAutoDelete?: boolean;
+  cloudAutoDeleteEnabled?: boolean;
+  cloudAutoDeleteAfterDays?: number;
 }
 
 export interface Order {

@@ -37,14 +37,9 @@ export function GalleryNotFound({ variant = "not_found" }: { variant?: Variant }
         ) : (
           <>
             <p className="text-sm leading-relaxed text-white/60">
-              This link may be wrong, the event was removed, or the gallery has not been published yet.
+              This link may be wrong, the event was removed, or the gallery is still loading.
             </p>
-            <Link
-              to="/"
-              className="mt-6 inline-flex rounded-full bg-gradient-to-r from-[#9333EA] to-[#C084FC] px-5 py-2.5 text-sm font-semibold text-white"
-            >
-              Go to MajaaBooth
-            </Link>
+          
           </>
         )}
       </div>

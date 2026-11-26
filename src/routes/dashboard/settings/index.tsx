@@ -8,7 +8,7 @@ import { subscriberNav } from "@/components/dashboard/dashboard-nav";
 import { useAuth } from "@/contexts/auth-context";
 import { useOrganizationId } from "@/hooks/use-org-id";
 import { api } from "@/lib/api/client";
-import type { AiConfigInput, CloudConfigInput } from "@/lib/api/types";
+import type { AiConfigInput, CloudConfigInput, Organization } from "@/lib/api/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard/settings/")({
@@ -50,6 +51,14 @@ function SettingsPage() {
     enabled: !!orgId,
   });
 
+  const { data: machines } = useQuery({
+    queryKey: ["devices", orgId],
+    queryFn: () => api.listDevicesForOrg(orgId),
+    enabled: !!orgId,
+  });
+
+  const guestPublicLinksForcedByMajaa = !!machines?.some((m) => m.forceGalleryR2PublicLinks);
+
   const onConfigError = (err: { message?: string }) => toast.error(err.message ?? "Save failed");
 
   const saveCloud = useMutation({
@@ -62,7 +71,11 @@ function SettingsPage() {
   });
 
   const saveGalleryLinks = useMutation({
-    mutationFn: (values: { galleryShareWebsiteUrl: string; galleryShareWhatsappUrl: string }) =>
+    mutationFn: (values: {
+      galleryShareWebsiteUrl: string;
+      galleryShareWhatsappUrl: string;
+      galleryMarqueeHeaderText: string;
+    }) =>
       api.patchOrganizationProfile(orgId, values),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["organization", orgId] });
@@ -79,6 +92,38 @@ function SettingsPage() {
     },
     onError: onConfigError,
   });
+
+  const saveGuestPublicLinks = useMutation({
+    mutationFn: (galleryUseR2PublicLinks: boolean) => {
+      if (!orgId) return Promise.reject({ message: "Organization not loaded yet" });
+      return api.patchOrganizationProfile(orgId, { galleryUseR2PublicLinks });
+    },
+    onMutate: async (galleryUseR2PublicLinks) => {
+      await qc.cancelQueries({ queryKey: ["organization", orgId] });
+      const prev = qc.getQueryData<Organization>(["organization", orgId]);
+      if (prev) {
+        qc.setQueryData<Organization>(["organization", orgId], { ...prev, galleryUseR2PublicLinks });
+      }
+      return { prev };
+    },
+    onSuccess: (updated) => {
+      qc.setQueryData(["organization", orgId], updated);
+      toast.success(
+        updated.galleryUseR2PublicLinks
+          ? "Guest QR uses your R2 public domain. Booths pick this up on the next heartbeat or Check now."
+          : "Guest QR uses majaabooth.my (R2 fallback when needed). Booths pick this up on the next heartbeat or Check now.",
+      );
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["organization", orgId], ctx.prev);
+      onConfigError(err as { message?: string });
+    },
+  });
+
+  const r2PublicLinksOn = org?.galleryUseR2PublicLinks === true;
+  const cloudReady = !!cloud?.configured;
+  const r2ToggleDisabled =
+    saveGuestPublicLinks.isPending || !orgId || (!cloudReady && !r2PublicLinksOn);
 
   return (
     <DashboardLayout variant="subscriber" nav={subscriberNav} title="Settings" breadcrumb="Account & organization">
@@ -104,32 +149,72 @@ function SettingsPage() {
         </section>
 
         <section className="glass rounded-2xl p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold">Guest session page links</h2>
+          <h2 className="text-sm font-semibold">Guest session page</h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Optional buttons next to the event title when guests open a session QR — website and WhatsApp. Leave blank to hide.
+            Header, Website, and WhatsApp on guest gallery pages. Leave each field blank to hide it.
           </p>
           <div className="mt-4 max-w-lg">
             <GalleryShareLinksForm
-              key={`${org?.galleryShareWebsiteUrl ?? ""}|${org?.galleryShareWhatsappUrl ?? ""}`}
+              key={`${org?.galleryMarqueeHeaderText ?? ""}|${org?.galleryShareWebsiteUrl ?? ""}|${org?.galleryShareWhatsappUrl ?? ""}`}
               websiteUrl={org?.galleryShareWebsiteUrl ?? ""}
               whatsappUrl={org?.galleryShareWhatsappUrl ?? ""}
+              marqueeHeaderText={org?.galleryMarqueeHeaderText ?? ""}
               saving={saveGalleryLinks.isPending}
-              onSave={(v) => saveGalleryLinks.mutateAsync(v)}
+              onSave={async (v) => {
+                await saveGalleryLinks.mutateAsync(v);
+              }}
             />
           </div>
         </section>
 
         <section className="glass rounded-2xl p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold">Guest gallery links</h2>
+          {guestPublicLinksForcedByMajaa ? (
+            <p className="mt-4 max-w-3xl rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-primary-glow">
+              Guest gallery QR and share links use your R2 public URL — enforced by Majaa for your booth(s). Operators cannot change this in the booth app.
+            </p>
+          ) : (
+            <div className="mt-4 flex max-w-3xl items-center justify-between gap-4 rounded-xl border border-border bg-background/40 px-4 py-3">
+              <div>
+                <p className="text-sm font-medium">Use public link for guest QR</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Event and session links use your bucket public domain (set public gallery domain under Cloud bucket). Falls back to majaabooth.my if R2 is unreachable.
+                </p>
+                {!cloudReady && (
+                  <p className="mt-2 text-xs text-amber-200/90">
+                    Save organization cloud bucket below before turning this on. You can still turn it off if it was enabled earlier.
+                  </p>
+                )}
+              </div>
+              <Switch
+                checked={r2PublicLinksOn}
+                disabled={r2ToggleDisabled}
+                onCheckedChange={(on) => {
+                  if (on && !cloudReady) {
+                    toast.error("Save organization cloud bucket first (including public gallery domain).");
+                    return;
+                  }
+                  saveGuestPublicLinks.mutate(on);
+                }}
+              />
+            </div>
+          )}
+        </section>
+
+        <section className="glass rounded-2xl p-5 lg:col-span-2">
           <h2 className="text-sm font-semibold">Organization cloud & AI (defaults)</h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Every booth linked to {org?.name ?? "your organization"} uses these credentials automatically. MajaaBooth support
-            sees the same configuration in the admin dashboard. To use different keys on one booth, open that machine and
+            Every booth linked to {org?.name ?? "your organization"} uses these credentials automatically. To use different keys on one booth, open that machine and
             set an override there.
           </p>
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div>
               <h3 className="mb-3 text-sm font-medium">Cloud bucket (guest galleries)</h3>
-              <CloudConfigForm current={cloud} saving={saveCloud.isPending} onSave={(v) => saveCloud.mutateAsync(v)} />
+              <CloudConfigForm
+                current={cloud}
+                saving={saveCloud.isPending}
+                onSave={(v) => saveCloud.mutateAsync(v)}
+              />
             </div>
             <div>
               <h3 className="mb-3 text-sm font-medium">Workers AI</h3>
@@ -151,8 +236,7 @@ function SettingsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Request account deletion</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This mock UI cannot perform legally compliant deletion. In production, a secure backend workflow must
-                    verify identity, revoke devices, and purge tenant data. Confirming here only signs you out locally.
+                    Account deletion is handled by Majaa support. Continuing will sign you out of this dashboard.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

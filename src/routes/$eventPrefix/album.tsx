@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EventHubBulkView, eventHubBulkHead, loadEventHubBulk } from "./-eventHubBulk.shared";
 
-/** Booth kiosk “Event gallery” link (`/album`); same UI as `/operator`. */
+/** Guest event gallery (`/album`) — session grid only; no bulk download. */
 export const Route = createFileRoute("/$eventPrefix/album")({
-  loader: ({ params, context: { queryClient } }) => loadEventHubBulk(params.eventPrefix, queryClient),
+  loader: ({ params, context: { queryClient } }) =>
+    loadEventHubBulk(params.eventPrefix, queryClient, { includeDownloadManifest: false }),
   head: ({ loaderData }) => eventHubBulkHead(loaderData),
   component: AlbumEventHubRoute,
 });

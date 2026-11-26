@@ -35,7 +35,13 @@ export function CloudConfigForm({
   });
   const form = useForm<CloudConfigInput>({
     resolver: zodResolver(schema),
-    defaultValues: { accountOrEndpoint: "", bucketName: "", accessKeyId: "", secretAccessKey: "", publicGalleryDomain: "" },
+    defaultValues: {
+      accountOrEndpoint: "",
+      bucketName: "",
+      accessKeyId: "",
+      secretAccessKey: "",
+      publicGalleryDomain: "",
+    },
   });
 
   useEffect(() => {
@@ -116,8 +122,8 @@ export function CloudConfigForm({
         error={errors.publicGalleryDomain?.message}
         hint={
           inherited
-            ? "Optional backup host for static gallery HTML on the bucket. Guest QRs use majaabooth.my."
-            : "Optional. Cloudflare public bucket URL or a custom domain — fallback if majaabooth.my is down."
+            ? "Required"
+            : ""
         }
       >
         <Input
